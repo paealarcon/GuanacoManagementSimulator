@@ -45,6 +45,9 @@ subtitulo <- function(letra, titulo, pregunta = NULL) div(class = "subtitulo",
   paste0(letra, ". ", titulo), if (!is.null(pregunta)) span(class = "bloque-preg", pregunta))
 # Ayuda breve debajo de un control
 ayuda <- function(...) helpText(paste0(...))
+# Introducción de una pestaña de entrada, con la referencia a su sub-pestaña de Ecuaciones
+intro <- function(..., ver = NULL) helpText(paste0(...),
+  if (!is.null(ver)) div(class = "ver", paste0("Ver Ecuaciones › ", ver, ".")))
 # Cita de un valor publicado
 cita <- function(...) div(class = "cita", paste0(...))
 # Opciones finas, plegadas
@@ -139,6 +142,7 @@ ui <- fluidPage(
     .q-lab {font-size: 12px; fill: #24496e; pointer-events: none; text-anchor: middle;}
     .q-lab.sel {fill: #fff;}
     .q-mes {font-size: 9.5px;}
+    .ver {font-size: 11px; margin-top: 3px;}
     /* Encabezado con la foto */
     .banner {position: relative; height: 300px; margin: 12px 0 16px 0; border-radius: 6px;
              background: url('guanacos.jpg') center 12% / cover no-repeat;}
@@ -160,8 +164,8 @@ ui <- fluidPage(
         # ===================== 1. POBLACIÓN =====================
         tabPanel("1. Población", value = "pob",
           br(),
-          ayuda("El punto de partida es la población de hoy: cuántos guanacos hay, cómo se reparten entre edades y sexos, ",
-                "y cuántos puede sostener el área, que es la abundancia en la que la población deja de crecer en un año promedio. Ver Ecuaciones › Densodependencia."),
+          intro("El punto de partida es la población de hoy: cuántos guanacos hay, cómo se reparten entre edades y sexos, ",
+                "y cuántos puede sostener el área, que es la abundancia en la que la población deja de crecer en un año promedio.", ver = "Densodependencia"),
           bloque("1.1", "Abundancia", pregunta = "¿cuántos guanacos hay?",
             numericInput("N0", "N (guanacos)", d$N0, min = 100, step = 500),
             numericInput("area_km2", "Superficie del área (km²)", d$area_km2, min = 10, step = 50),
@@ -218,8 +222,8 @@ ui <- fluidPage(
         # ===================== 2. SUPERVIVENCIA =====================
         tabPanel("2. Supervivencia", value = "superv",
           br(),
-          ayuda("La supervivencia anual combina todas estas causas de muerte: cada una suma su riesgo y, juntas, ",
-                "dan la fracción de animales que llega viva al año siguiente. Ver Ecuaciones › Supervivencia y Pumas."),
+          intro("La supervivencia anual combina todas estas causas de muerte: cada una suma su riesgo y, juntas, ",
+                "dan la fracción de animales que llega viva al año siguiente.", ver = "Supervivencia y Pumas"),
           bloque("2.1", "Mortalidad de fondo", pregunta = "¿qué fracción sobrevive a la enfermedad, el hambre y la vejez?",
             sliderInput("s_calf_bg_mean", "Chulengos (primer año)", 0.3, 0.99, d$s_calf_bg$mean, step = 0.01),
             sliderInput("s_yearling_bg_mean", "Añales (segundo año)", 0.5, 0.99, d$s_yearling_bg$mean, step = 0.01),
@@ -269,8 +273,8 @@ ui <- fluidPage(
         # ===================== 3. REPRODUCCIÓN =====================
         tabPanel("3. Reproducción", value = "repro",
           br(),
-          ayuda("Cada hembra de tres años o más puede tener un chulengo por año. Cuántos nacen depende de la densidad, que frena la ",
-                "fecundidad, del clima de ese año y de que queden machos suficientes para servir a las hembras. Ver Ecuaciones › Reproducción."),
+          intro("Cada hembra de tres años o más puede tener un chulengo por año. Cuántos nacen depende de la densidad, que frena la ",
+                "fecundidad, del clima de ese año y de que queden machos suficientes para servir a las hembras.", ver = "Reproducción"),
           bloque("3.1", "Reproducción", pregunta = "¿cuántos chulengos nacen por año?",
             sliderInput("fec_mean", "Chulengos por hembra por año", 0.2, 1, d$fec$mean, step = 0.01),
             sliderInput("age_first_calf", "Edad de las hembras al primer chulengo (años)", 1, 5, d$age_first_calf, step = 1),
@@ -304,8 +308,8 @@ ui <- fluidPage(
         # ===================== 5. REMOCIÓN =====================
         tabPanel("5. Remoción", value = "remocion",
           br(),
-          ayuda("Aquí se define la regla de manejo. Antes de cada remoción se cuenta la población, con error; a partir de ese conteo ",
-                "se fija el cupo, que se reparte entre las clases elegidas y se remueve en la temporada y de los grupos indicados. Ver Ecuaciones › Conteo."),
+          intro("Aquí se define la regla de manejo. Antes de cada remoción se cuenta la población, con error; a partir de ese conteo ",
+                "se fija el cupo, que se reparte entre las clases elegidas y se remueve en la temporada y de los grupos indicados.", ver = "Conteo"),
           bloque("5.1", "Estimación de la abundancia", pregunta = "¿cada cuánto y con qué precisión se estima la abundancia de guanacos?",
             radioButtons("monitor_interval", "¿Cada cuánto se cuenta?",
               c("Todos los años" = 1, "Cada 2 años" = 2, "Cada 5 años" = 5), 1, inline = TRUE),
