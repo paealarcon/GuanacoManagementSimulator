@@ -1455,10 +1455,13 @@
   },
   "files": {
     "app.R": {
-      "checksum": "971c4b4ea766b474e4997978e0d7eadb"
+      "checksum": "4ead9fe6f99bc4ac2f3072566a84ec65"
     },
     "guanaco_model.R": {
       "checksum": "1187273a1205b0ab2434a4074d7c398d"
+    },
+    "www/guanacos.jpg": {
+      "checksum": "3739a4bfe0113142c0d37ec8ee9d023d"
     }
   },
   "users": null

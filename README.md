@@ -10,6 +10,7 @@ Aplicación Shiny para explorar escenarios de manejo de poblaciones de guanaco (
 | --- | --- |
 | `app.R` | Interfaz (pestañas de entrada, resultados, ecuaciones, comparaciones y chequeo) |
 | `guanaco_model.R` | Modelo poblacional estocástico |
+| `www/guanacos.jpg` | Foto del encabezado (Gonzalo Ignazi) |
 | `manifest.json` | Paquetes de R que usa la app (para Posit Connect Cloud) |
 
 ## Correr la app en la computadora
