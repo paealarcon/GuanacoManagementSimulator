@@ -160,6 +160,8 @@ ui <- fluidPage(
         # ===================== 1. POBLACIÓN =====================
         tabPanel("1. Población", value = "pob",
           br(),
+          ayuda("El punto de partida es la población de hoy: cuántos guanacos hay, cómo se reparten entre edades y sexos, ",
+                "y cuántos puede sostener el área, que es la abundancia en la que la población deja de crecer en un año promedio."),
           bloque("1.1", "Abundancia", pregunta = "¿cuántos guanacos hay?",
             numericInput("N0", "N (guanacos)", d$N0, min = 100, step = 500),
             numericInput("area_km2", "Superficie del área (km²)", d$area_km2, min = 10, step = 50),
@@ -267,6 +269,8 @@ ui <- fluidPage(
         # ===================== 3. REPRODUCCIÓN =====================
         tabPanel("3. Reproducción", value = "repro",
           br(),
+          ayuda("Cada hembra de tres años o más puede tener un chulengo por año. Cuántos nacen depende de la densidad, que frena la ",
+                "fecundidad, del clima de ese año y de que queden machos suficientes para servir a las hembras."),
           bloque("3.1", "Reproducción", pregunta = "¿cuántos chulengos nacen por año?",
             sliderInput("fec_mean", "Chulengos por hembra por año", 0.2, 1, d$fec$mean, step = 0.01),
             sliderInput("age_first_calf", "Edad de las hembras al primer chulengo (años)", 1, 5, d$age_first_calf, step = 1),
@@ -278,6 +282,8 @@ ui <- fluidPage(
         # ===================== 4. CLIMA =====================
         tabPanel("4. Clima", value = "clima",
           br(),
+          ayuda("Los años no son iguales: en uno bueno nacen y sobreviven más animales, y en uno malo, menos. Además, de vez en ",
+                "cuando llega un invierno extremo que mata muchos guanacos a la vez, sobre todo chulengos."),
           bloque("4.1", "Variabilidad ambiental", pregunta = "¿cuánto difieren los años buenos y malos?",
             sliderInput("env_scale", NULL, 0, 2, d$env_scale, step = 0.1),
             ayuda("1 = variación entre años medida en Tierra del Fuego."),
@@ -298,6 +304,8 @@ ui <- fluidPage(
         # ===================== 5. REMOCIÓN =====================
         tabPanel("5. Remoción", value = "remocion",
           br(),
+          ayuda("Aquí se define la regla de manejo. Antes de cada remoción se cuenta la población, con error; a partir de ese conteo ",
+                "se fija el cupo, que se reparte entre las clases elegidas y se remueve en la temporada y de los grupos indicados."),
           bloque("5.1", "Estimación de la abundancia", pregunta = "¿cada cuánto y con qué precisión se estima la abundancia de guanacos?",
             radioButtons("monitor_interval", "¿Cada cuánto se cuenta?",
               c("Todos los años" = 1, "Cada 2 años" = 2, "Cada 5 años" = 5), 1, inline = TRUE),
@@ -356,6 +364,8 @@ ui <- fluidPage(
         # ===================== SIMULAR =====================
         tabPanel("Simular", value = "sim",
           br(),
+          ayuda("La simulación recorre muchos futuros posibles, cada uno con sus propias tasas y su propia secuencia de años. ",
+                "Cada futuro se corre dos veces, con y sin remoción, así que la diferencia entre ambos se debe solo a la remoción."),
           bloque(NULL, "Horizonte de proyección", pregunta = "¿cuántos años hacia adelante?",
             sliderInput("years", "Años a proyectar", 10, 100, 100, step = 10),
             sliderInput("n_sims", "Número de simulaciones", 50, 1000, 200, step = 50),
@@ -375,6 +385,8 @@ ui <- fluidPage(
         # --- Resultados ---
         tabPanel("Resultados", value = "res",
           br(),
+          helpText("Aquí se comparan los futuros con y sin remoción: cuántas veces la población cae por debajo del umbral de la ",
+                   "trampa del puma y cuánto más chica termina por efecto de la remoción."),
           fluidRow(
             column(7, textInput("scn_name", NULL, placeholder = "Nombre del escenario (opcional)")),
             column(5, actionButton("scn_save", "Guardar escenario", icon = icon("bookmark"), width = "100%"))),
@@ -386,6 +398,8 @@ ui <- fluidPage(
         # --- Ecuaciones: curvas didácticas de cada proceso ---
         tabPanel("Ecuaciones", value = "hw",
           br(),
+          helpText("Cada proceso del modelo se explica por separado: qué ocurre en la biología, cómo se escribe como ecuación y ",
+                   "qué forma tiene en un gráfico. Los controles de estas pestañas sirven para explorar las curvas y no cambian la simulación."),
           tabsetPanel(type = "pills",
             tabPanel("Supervivencia", eq_layout(
               "Supervivencia: cuánto vive un guanaco",
@@ -467,6 +481,8 @@ ui <- fluidPage(
         # --- Comparaciones: escenarios guardados ---
         tabPanel("Comparaciones", value = "cmp",
           br(),
+          helpText("Cada escenario que guardás en Resultados queda disponible acá para compararlo con otros: se muestran solo los ",
+                   "valores que cambian entre ellos y cómo cambian los resultados."),
           helpText("Riesgo de colapso: probabilidad de que la población caiga, en algún año, por debajo del umbral de la trampa del puma ",
                    "(debajo de ese número, los pumas, sostenidos por ovejas y otras presas, la hacen declinar aun sin remoción). ",
                    "Costo en abundancia: población final con remoción como % de la misma sin remoción. ",
@@ -489,6 +505,9 @@ ui <- fluidPage(
         ),
         # --- Chequeo: tablas técnicas ---
         tabPanel("Chequeo", value = "chk",
+          br(),
+          helpText("Estas tablas sirven para revisar el modelo: muestran las tasas que resultan de los parámetros ingresados y el ",
+                   "resumen completo de la última simulación."),
           h4("Tasas implicadas por los parámetros (valores medios)"),
           tableOutput("implied"),
           h4("Resumen completo de la simulación con remoción"),
