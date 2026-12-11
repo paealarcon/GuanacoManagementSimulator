@@ -144,10 +144,11 @@ ui <- fluidPage(
     .q-mes {font-size: 9.5px;}
     .ver {font-size: 11px; margin-top: 3px;}
     /* Encabezado con la foto */
-    .banner {position: relative; height: 300px; margin: 12px 0 16px 0; border-radius: 6px;
+    .banner {position: relative; height: 300px; margin: 12px 0 0 0; border-radius: 6px;
              background: url('guanacos.jpg') center 12% / cover no-repeat;}
     .banner h1 {position: absolute; left: 22px; top: 10px; margin: 0; font-size: 40px; font-weight: 800; color: #1f4e79; letter-spacing: -0.5px;}
-    .banner-sub {position: absolute; left: 24px; top: 60px; font-size: 17px; color: #2c5f8a;}
+    .banner-sub {margin: 6px 0 16px 2px; font-size: 17px; color: #2c5f8a;}
+    .banner-ver {position: absolute; right: 14px; top: 10px; font-size: 12px; font-weight: 600; color: #1f4e79;}
     .banner-credit {position: absolute; right: 12px; bottom: 8px; font-size: 11px; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,0.8);}
     /* Pestañas de entrada; SIMULAR en su propia fila, centrada y en mayúsculas */
     #paso > li > a {padding: 6px 9px; font-size: 13px;}
@@ -156,7 +157,8 @@ ui <- fluidPage(
   "))),
   tags$head(tags$title("GuanacoSim")),
   # Encabezado con la foto (www/guanacos.jpg)
-  div(class = "banner", h1("GuanacoSim"), div(class = "banner-sub", "Escenarios de manejo y riesgo (v1)"), span(class = "banner-credit", "Foto: Gonzalo Ignazi")),
+  div(class = "banner", h1("GuanacoSim"), span(class = "banner-ver", "v1"), span(class = "banner-credit", "Foto: Gonzalo Ignazi")),
+  div(class = "banner-sub", "Escenarios de manejo y riesgo"),
   sidebarLayout(
     # ===================== ENTRADAS =====================
     sidebarPanel(width = 4,
