@@ -1,5 +1,5 @@
 # =============================================================================
-# Simulador de remoción de guanacos: aplicación Shiny
+# Escenarios de manejo de guanacos: aplicación Shiny
 # -----------------------------------------------------------------------------
 # Interfaz del modelo de guanaco_model.R. Se corre con shiny::runApp() desde
 # esta carpeta. La descripción del modelo está en el documento «Modelo de
@@ -144,7 +144,7 @@ ui <- fluidPage(
     #paso > li:last-child {float: none; clear: both; display: block; text-align: center;}
     #paso > li:last-child > a {display: inline-block; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;}
   "))),
-  titlePanel("Simulador de remoción de guanacos (versión preliminar)"),
+  titlePanel("Escenarios de manejo de guanacos (v1)"),
   sidebarLayout(
     # ===================== ENTRADAS =====================
     sidebarPanel(width = 4,
