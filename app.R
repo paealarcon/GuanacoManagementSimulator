@@ -1,5 +1,5 @@
 # =============================================================================
-# Escenarios de manejo de guanacos: aplicación Shiny
+# GuanacoSim: escenarios de manejo y riesgo (aplicación Shiny)
 # -----------------------------------------------------------------------------
 # Interfaz del modelo de guanaco_model.R. Se corre con shiny::runApp() desde
 # esta carpeta. La descripción del modelo está en el documento «Modelo de
@@ -146,16 +146,17 @@ ui <- fluidPage(
     /* Encabezado con la foto */
     .banner {position: relative; height: 300px; margin: 12px 0 16px 0; border-radius: 6px;
              background: url('guanacos.jpg') center 12% / cover no-repeat;}
-    .banner h1 {position: absolute; left: 22px; top: 14px; margin: 0; font-size: 30px; font-weight: 700; color: #1f4e79;}
+    .banner h1 {position: absolute; left: 22px; top: 10px; margin: 0; font-size: 40px; font-weight: 800; color: #1f4e79; letter-spacing: -0.5px;}
+    .banner-sub {position: absolute; left: 24px; top: 60px; font-size: 17px; color: #2c5f8a;}
     .banner-credit {position: absolute; right: 12px; bottom: 8px; font-size: 11px; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,0.8);}
     /* Pestañas de entrada; SIMULAR en su propia fila, centrada y en mayúsculas */
     #paso > li > a {padding: 6px 9px; font-size: 13px;}
     #paso > li:last-child {float: none; clear: both; display: block; text-align: center;}
     #paso > li:last-child > a {display: inline-block; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;}
   "))),
-  tags$head(tags$title("Escenarios de manejo de guanacos")),
+  tags$head(tags$title("GuanacoSim")),
   # Encabezado con la foto (www/guanacos.jpg)
-  div(class = "banner", h1("Escenarios de manejo de guanacos (v1)"), span(class = "banner-credit", "Foto: Gonzalo Ignazi")),
+  div(class = "banner", h1("GuanacoSim"), div(class = "banner-sub", "Escenarios de manejo y riesgo (v1)"), span(class = "banner-credit", "Foto: Gonzalo Ignazi")),
   sidebarLayout(
     # ===================== ENTRADAS =====================
     sidebarPanel(width = 4,

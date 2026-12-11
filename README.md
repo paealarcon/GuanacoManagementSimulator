@@ -1,4 +1,4 @@
-# Escenarios de manejo de guanacos
+# GuanacoSim: escenarios de manejo y riesgo
 
 Aplicación Shiny para explorar escenarios de manejo de poblaciones de guanaco (*Lama guanicoe*). Proyecta la población con y sin remoción de animales, para evaluar cuándo, qué animales y cuántos remover. Estima el riesgo de que la población caiga por debajo del umbral de la trampa del puma y el costo en abundancia, teniendo en cuenta la incertidumbre sobre las tasas vitales, la variación entre años, la depredación por pumas y el error de los conteos.
 
