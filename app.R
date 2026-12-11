@@ -574,8 +574,7 @@ server <- function(input, output, session) {
                     "</td><td style='text-align:right'>", round(100 * n / N0), " %</td></tr>", collapse = "")
     ratio <- sum(st$m[-1]) / sum(st$f[-1])
     titulo <- if (is.null(p$init_classes) && is.null(p$init_sex_ratio))
-      paste("<b>Composición inicial supuesta.</b> Sin datos de edades ni de grupos, se usa la composición estable que resulta",
-            "de la supervivencia y la reproducción ingresadas (con los valores por defecto, hasta que se cambien).")
+      "<b>Composición inicial supuesta.</b>"
     else paste0("<b>Composición inicial.</b> Edades: ",
                 if (is.null(p$init_classes)) "composición estable según la supervivencia y la reproducción ingresadas" else "las indicadas",
                 ". Sexos: ", if (is.null(p$init_sex_ratio)) "composición estable" else "deducidos de los grupos", ".")
