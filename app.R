@@ -57,11 +57,15 @@ siguiente <- function(id, destino) div(style = "margin-top:14px; text-align:righ
   actionButton(id, paste("Siguiente:", destino, "→"), class = "btn-default btn-sm"))
 
 # Sub-pestaña de Ecuaciones: proceso biológico, ecuación, gráficos e implicancias
+# simbolos: vector "símbolo: definición", una por renglón (en dos columnas si hay espacio); nota: aclaración opcional debajo
 eq_box <- function(tipo, rotulo, ...) div(class = paste("eq-sec", tipo), div(class = "eq-lab", rotulo), div(class = "eq-body", ...))
-eq_layout <- function(titulo, biologia, ecuacion, simbolos, controles, graficos, interp_id) tagList(
+eq_layout <- function(titulo, biologia, ecuacion, simbolos, controles, graficos, interp_id, nota = NULL) tagList(
   h4(class = "eq-title", titulo),
   eq_box("eq-bio", "Proceso biológico", p(class = "hw-bio", biologia)),
-  eq_box("eq-mat", "Ecuación", div(class = "formula", HTML(ecuacion)), div(class = "eq-sym", HTML(simbolos))),
+  eq_box("eq-mat", "Ecuación", div(class = "formula", HTML(ecuacion)),
+         div(class = "eq-sym", lapply(strsplit(simbolos, ": ", fixed = TRUE), function(x)
+           div(class = "sym-row", span(class = "sym", HTML(x[1])), span(HTML(paste(x[-1], collapse = ": ")))))),
+         if (!is.null(nota)) div(class = "eq-nota", HTML(nota))),
   eq_box("eq-gra", "Gráficamente:", controles, graficos),
   eq_box("eq-int", "Implicancias", uiOutput(interp_id)))
 
@@ -132,7 +136,11 @@ ui <- fluidPage(
     .eq-mat {border-left: 4px solid #2c6aa0;} .eq-mat .eq-lab {background: #eaf1f8; color: #1f4e79;}
     .eq-gra {border-left: 4px solid #7a8794;} .eq-gra .eq-lab {background: #f2f4f6; color: #44546a;}
     .eq-int {border-left: 4px solid #d98c2b;} .eq-int .eq-lab {background: #fcf3e6; color: #8a5a12;}
-    .eq-sym {font-size: 13px; color: #44546a;}
+    .eq-sym {column-count: 2; column-gap: 28px; font-size: 13px; color: #44546a;}
+    .eq-sym .sym-row {display: flex; gap: 10px; break-inside: avoid; margin-bottom: 3px;}
+    .eq-sym .sym {flex: 0 0 5.2em; font-weight: 600; color: #1f4e79;}
+    .eq-nota {font-size: 12.5px; color: #44546a; margin-top: 6px;}
+    @media (max-width: 900px) {.eq-sym {column-count: 1;}}
     .hw-ctl {background: #fafbfc; border: 1px solid #e3e8ee; border-radius: 6px; padding: 8px 12px 0 12px; margin-bottom: 10px;}
     .hw-ctl-title {font-size: 12.5px; color: #5b7690; margin-bottom: 6px;}
     /* Calendario circular de temporadas */
@@ -418,7 +426,12 @@ ui <- fluidPage(
                     "machos y hembras. Año tras año, la supervivencia anual define cuántos años vive cada animal y, en las hembras,",
                     "cuántos chulengos puede tener a lo largo de su vida."),
               "h<sub>i</sub> = −ln(1 − x<sub>i</sub>), i = F, A;<br>S<sub>a</sub> = e<sup>−(h<sub>F</sub> + h<sub>A</sub>)</sup> = (1 − x<sub>F</sub>)(1 − x<sub>A</sub>), a &lt; 13;<br>S<sub>a</sub> = 0,8 · (1 − x<sub>F</sub>)(1 − x<sub>A</sub>), a ≥ 13;<br>l<sub>a</sub> = S<sub>3</sub> · S<sub>4</sub> · … · S<sub>a − 1</sub>",
-              "h<sub>F</sub>, h<sub>A</sub>: presión anual (tasa instantánea acumulada en el año) de la mortalidad de fondo (F) y de la agregada (A) &nbsp;·&nbsp; x<sub>F</sub>, x<sub>A</sub>: fracción de adultos que cada una mataría en un año si actuara sola &nbsp;·&nbsp; S<sub>a</sub>: supervivencia anual a la edad a &nbsp;·&nbsp; a: edad (años) &nbsp;·&nbsp; 0,8: caída por vejez &nbsp;·&nbsp; l<sub>a</sub>: probabilidad de que una hembra de 3 años llegue viva a la edad a",
+              c("h<sub>F</sub>, h<sub>A</sub>: presión anual (tasa instantánea acumulada en el año) de la mortalidad de fondo (F) y de la agregada (A)",
+                "x<sub>F</sub>, x<sub>A</sub>: fracción de adultos que cada una mataría en un año si actuara sola",
+                "S<sub>a</sub>: supervivencia anual a la edad a",
+                "a: edad (años)",
+                "0,8: caída por vejez",
+                "l<sub>a</sub>: probabilidad de que una hembra de 3 años llegue viva a la edad a"),
               div(class = "hw-ctl", fluidRow(
                 column(6, sliderInput("eq_xbg", "Mortalidad de fondo de los adultos (por año)", 0, 20, 4.5, step = 0.5, post = " %")),
                 column(6, sliderInput("eq_xadd", "Mortalidad agregada: pumas, alambrados, rutas, caza (por año)", 0, 20, 4, step = 0.5, post = " %")))),
@@ -432,20 +445,31 @@ ui <- fluidPage(
                     "El sistema es polígino: un macho territorial sirve a varias hembras, de modo que los machos solo limitan la",
                     "reproducción cuando quedan muy pocos. Aun con las mismas tasas, el número de chulengos varía de un año a otro por azar."),
               "ρ = min(1, H · N<sub>m</sub> / N<sub>f</sub>);<br>C ~ Binomial( N<sub>f</sub> , f<sup>(1)</sup> · ρ )",
-              "ρ: fracción de hembras servidas &nbsp;·&nbsp; H: máximo de hembras que puede servir un macho &nbsp;·&nbsp; N<sub>m</sub>: machos de 4 años o más &nbsp;·&nbsp; N<sub>f</sub>: hembras de 3 años o más &nbsp;·&nbsp; C: chulengos vivos en otoño &nbsp;·&nbsp; f: probabilidad de que una hembra tenga un chulengo vivo en otoño<br>(1) En la simulación, f cambia cada año con el clima y la densidad: f<sub>t</sub> = min(1, f · E<sub>t</sub> · d(N)), con E<sub>t</sub>: efecto del clima del año t (ver Densodependencia)",
+              c("ρ: fracción de hembras servidas",
+                "H: máximo de hembras que puede servir un macho",
+                "N<sub>m</sub>: machos de 4 años o más",
+                "N<sub>f</sub>: hembras de 3 años o más",
+                "C: chulengos vivos en otoño",
+                "f: probabilidad de que una hembra tenga un chulengo vivo en otoño"),
               div(class = "hw-ctl", fluidRow(
                 column(6, sliderInput("eq_f", "f: chulengos por hembra por año", 0.2, 1, 0.67, step = 0.01)),
                 column(6, sliderInput("eq_fpm", "H: máximo de hembras por macho", 2, 30, 10, step = 1)))),
               fluidRow(column(6, plotOutput("eq_rep_males", height = "300px")),
                        column(6, plotOutput("eq_rep_binom", height = "300px"))),
-              "eq_rep_info")),
+              "eq_rep_info",
+              nota = "(1) En la simulación, f cambia cada año con el clima y la densidad: f<sub>t</sub> = min(1, f · E<sub>t</sub> · ψ(N)), con E<sub>t</sub>: efecto del clima del año t (ver Densodependencia)")),
             tabPanel("Densodependencia", eq_layout(
               "Densodependencia: el forraje como freno",
               paste("Cuando aumenta la densidad, cada guanaco dispone de menos forraje. Las hembras en peor condición crían menos",
-                    "chulengos y los chulengos sobreviven menos su primer invierno; los adultos casi no se ven afectados. El freno d(N)",
+                    "chulengos y los chulengos sobreviven menos su primer invierno; los adultos casi no se ven afectados. El freno ψ(N)",
                     "resume ese efecto: vale 1 con pocos guanacos y baja a medida que N aumenta, más o menos bruscamente según θ."),
-              "d(N) = 1 / (1 + (N / K<sub>½</sub>)<sup>θ</sup>);<br>f(N) = f · d(N);<br>S<sub>0</sub>(N) = S<sub>0</sub> · d(N)",
-              "d(N): freno por densidad &nbsp;·&nbsp; N: guanacos (población total) &nbsp;·&nbsp; K<sub>½</sub>: N con el freno a la mitad &nbsp;·&nbsp; θ: forma del freno &nbsp;·&nbsp; f(N), S<sub>0</sub>(N): fecundidad y supervivencia de los chulengos (edad 0) con N guanacos &nbsp;·&nbsp; f, S<sub>0</sub>: las mismas sin hacinamiento",
+              "ψ(N) = 1 / (1 + (N / K<sub>½</sub>)<sup>θ</sup>);<br>f(N) = f · ψ(N);<br>S<sub>0</sub>(N) = S<sub>0</sub> · ψ(N)",
+              c("ψ(N): freno por densidad",
+                "N: guanacos (población total)",
+                "K<sub>½</sub>: N con el freno a la mitad",
+                "θ: forma del freno",
+                "f(N), S<sub>0</sub>(N): fecundidad y supervivencia de los chulengos (edad 0) con N guanacos",
+                "f, S<sub>0</sub>: las mismas sin densodependencia"),
               div(class = "hw-ctl", fluidRow(
                 column(6, sliderInput("eq_theta", "θ: forma del freno", 1, 6, 2, step = 0.5)),
                 column(6, sliderInput("eq_khalf", "K½: guanacos con el freno a la mitad", 2000, 40000, 20000, step = 1000, sep = ".")))),
@@ -460,7 +484,15 @@ ui <- fluidPage(
                     "disminuyen menos y más tarde que los guanacos (respuesta numérica). En el modelo, el aporte de esas otras presas",
                     "se supone constante."),
               "g(N) ∝ N / (N<sub>½</sub> + N);<br>P* = P<sub>0</sub> (α + (1 − α) N/N<sub>0</sub>);<br>P<sub>t+1</sub> = P<sub>t</sub> e<sup>r (1 − P<sub>t</sub>/P*)</sup>",
-              "g(N): guanacos cazados por puma por año &nbsp;·&nbsp; N: guanacos &nbsp;·&nbsp; N<sub>½</sub>: N con el que cada puma caza la mitad de su máximo &nbsp;·&nbsp; P*: pumas que sostiene la disponibilidad de presas &nbsp;·&nbsp; P<sub>0</sub>: pumas al inicio &nbsp;·&nbsp; α: fracción de la dieta del puma que no son guanacos &nbsp;·&nbsp; N<sub>0</sub>: guanacos al inicio &nbsp;·&nbsp; P<sub>t</sub>: pumas en el año t &nbsp;·&nbsp; r: velocidad de ajuste",
+              c("g(N): guanacos cazados por puma por año",
+                "N: guanacos",
+                "N<sub>½</sub>: N con el que cada puma caza la mitad de su máximo",
+                "P*: pumas que sostiene la disponibilidad de presas",
+                "P<sub>0</sub>: pumas al inicio",
+                "α: fracción de la dieta del puma que no son guanacos",
+                "N<sub>0</sub>: guanacos al inicio",
+                "P<sub>t</sub>: pumas en el año t",
+                "r: velocidad de ajuste"),
               tagList(
                 div(class = "hw-ctl", fluidRow(
                   column(4, sliderInput("eq_diet", "Guanaco en la dieta del puma", 0, 100, 60, step = 5, post = " %")),
@@ -477,7 +509,16 @@ ui <- fluidPage(
                     "coeficiente de variación (CV). Desde el segundo año, el cupo se aplica sobre una estimación prudente, un valor bajo",
                     "dentro del rango plausible, que la población real supera con alta probabilidad."),
               "N̂ = N · e<sup>η</sup>, η ~ Normal(−σ²/2, σ²), σ² = ln(1 + CV²);<br>N<sub>p</sub> = N̂ · e<sup>z<sub>p</sub> σ</sup>;<br>Q<sub>t</sub> = (Q<sub>1</sub> / N<sub>0</sub>) · N<sub>p</sub>",
-              "N̂: estimación &nbsp;·&nbsp; N: población real &nbsp;·&nbsp; η: error del conteo (en escala logarítmica) &nbsp;·&nbsp; σ: desvío de ese error &nbsp;·&nbsp; CV: coeficiente de variación del conteo &nbsp;·&nbsp; N<sub>p</sub>: estimación prudente (percentil p de la población plausible) &nbsp;·&nbsp; z<sub>p</sub>: cuantil normal del percentil p (z<sub>20</sub> = −0,84) &nbsp;·&nbsp; Q<sub>t</sub>: cupo del año t ≥ 2 &nbsp;·&nbsp; Q<sub>1</sub>: cupo ingresado para el primer año &nbsp;·&nbsp; N<sub>0</sub>: población estimada al inicio",
+              c("N̂: estimación",
+                "N: población real",
+                "η: error del conteo (en escala logarítmica)",
+                "σ: desvío de ese error",
+                "CV: coeficiente de variación del conteo",
+                "N<sub>p</sub>: estimación prudente (percentil p de la población plausible)",
+                "z<sub>p</sub>: cuantil normal del percentil p (z<sub>20</sub> = −0,84)",
+                "Q<sub>t</sub>: cupo del año t ≥ 2",
+                "Q<sub>1</sub>: cupo ingresado para el primer año",
+                "N<sub>0</sub>: población estimada al inicio"),
               div(class = "hw-ctl", fluidRow(
                 column(6, sliderInput("eq_cv", "CV del conteo", 2, 60, 20, step = 1, post = " %")),
                 column(6, sliderInput("eq_pq", "Percentil de la estimación prudente (en el modelo: 20)", 5, 50, 20, step = 5)))),
@@ -1119,7 +1160,7 @@ server <- function(input, output, session) {
   eq_d <- function(N, kh, th) 1 / (1 + (N / kh)^th)
   output$eq_dd_d <- renderPlot({
     th <- input$eq_theta; kh <- input$eq_khalf; N <- seq(0, 3 * kh, length.out = 400); eq_par()
-    plot(N, eq_d(N, kh, th), type = "l", lwd = 2, col = cB, ylim = c(0, 1), xlab = "Guanacos (N)", ylab = "d(N)",
+    plot(N, eq_d(N, kh, th), type = "l", lwd = 2, col = cB, ylim = c(0, 1), xlab = "Guanacos (N)", ylab = "ψ(N)",
          main = "El freno")
     if (th != 1) lines(N, eq_d(N, kh, 1), lty = 2, col = cG)
     abline(v = kh, lty = 3, col = cG); abline(h = 0.5, lty = 3, col = cG)
