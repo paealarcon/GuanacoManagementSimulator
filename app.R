@@ -179,7 +179,7 @@ ui <- fluidPage(
           intro("El punto de partida es la población de hoy: cuántos guanacos hay, cómo se reparten entre edades y sexos, ",
                 "y cuántos puede sostener el área, que es la abundancia en la que la población deja de crecer en un año promedio.", ver = "Densodependencia"),
           bloque("1.1", "Abundancia", pregunta = "¿cuántos guanacos hay?",
-            numericInput("N0", "Guanacos (N₀)", d$N0, min = 100, step = 500),
+            numericInput("N0", "Abundancia estimada (N₀)", d$N0, min = 100, step = 500),
             numericInput("area_km2", "Superficie del área (km²)", d$area_km2, min = 10, step = 50),
             uiOutput("dens_info")
           ),
@@ -207,7 +207,7 @@ ui <- fluidPage(
           bloque("1.3", "Capacidad de carga", pregunta = "¿cuántos guanacos puede sostener el área?",
             radioButtons("K_method", NULL, c("Ingresarla" = "dens", "Calcularla con un balance forrajero" = "bal"), "dens", inline = TRUE),
             conditionalPanel("input.K_method == 'dens'",
-              numericInput("K_density", "Guanacos por km²", d$K_density, min = 0.5, step = 0.5),
+              numericInput("K_density", "Guanacos por km² (K / superficie)", d$K_density, min = 0.5, step = 0.5),
               ayuda("Densidad a la que, en un año promedio, la población deja de crecer: con menos guanacos crece y con más decrece."),
               cita("~23 por km² (Estancia Cameron, Tierra del Fuego - Zubillaga et al. 2018)")),
             conditionalPanel("input.K_method == 'bal'",
@@ -247,12 +247,13 @@ ui <- fluidPage(
           ),
           bloque("2.2", "Depredación por pumas", pregunta = "¿cuántos guanacos matan?",
             subtitulo("a", "Densidad y tasa de caza"),
-            sliderInput("puma_density", "Pumas por cada 100 km²", 0, 15,
+            sliderInput("puma_density", "Pumas por cada 100 km² (100 · P₀ / superficie)", 0, 15,
                         round(100 * d$pumas$mean / d$area_km2, 2), step = 0.05),
             cita("3,4 por 100 km² (Torres del Paine - Elbroch y Wittmer 2012)"),
             cita("13,2 por 100 km² (Monte León, con pingüinos como presa importante)"),
             sliderInput("kills_per_puma_mean", "Presas grandes que mata cada puma por año", 10, 120, d$kills_per_puma$mean, step = 1),
             sliderInput("prop_guanaco_mean", "Fracción de guanacos entre las presas", 0, 1, d$prop_guanaco$mean, step = 0.05),
+            ayuda("Presas por año × fracción de guanacos = g(N₀): guanacos que caza un puma por año al inicio."),
             sliderInput("prop_calf_kills_mean", "Fracción de chulengos entre los guanacos cazados", 0, 1, d$prop_calf_kills$mean, step = 0.05),
             subtitulo("b", "Dieta"),
             sliderInput("diet_guanaco_pct", "Guanaco (% de la biomasa consumida) (1 − α)", 0, 100,
@@ -267,17 +268,17 @@ ui <- fluidPage(
           bloque("2.3", "Mortalidad en alambrados",
             sliderInput("fence_juv_pct", "Chulengos y añales (por año)", 0, 15,
                         100 * d$fence_juv$mean, step = 0.1, post = " %"),
-            sliderInput("fence_adult_pct", "Adultos (por año)", 0, 5,
+            sliderInput("fence_adult_pct", HTML("Adultos, por año (parte de x<sub>A</sub>)"), 0, 5,
                         100 * d$fence_adult$mean, step = 0.05, post = " %"),
             cita("5,5 % chulengos y añales; 0,84 % adultos (campo ovino, Río Negro - Rey et al. 2012)")
           ),
 
           bloque("2.4", "Mortalidad en rutas (atropellados)",
-            sliderInput("road_pct", "Todas las edades (por año)", 0, 5, 100 * d$road$mean, step = 0.1, post = " %")
+            sliderInput("road_pct", HTML("Todas las edades, por año (en adultos, parte de x<sub>A</sub>)"), 0, 5, 100 * d$road$mean, step = 0.1, post = " %")
           ),
 
           bloque("2.5", "Caza furtiva",
-            sliderInput("poach_pct", "Añales y adultos (por año)", 0, 10, 100 * d$poach$mean, step = 0.1, post = " %")
+            sliderInput("poach_pct", HTML("Añales y adultos, por año (en adultos, parte de x<sub>A</sub>)"), 0, 10, 100 * d$poach$mean, step = 0.1, post = " %")
           ),
           siguiente("ir_repro", "Reproducción")
         ),
@@ -463,13 +464,15 @@ ui <- fluidPage(
               paste("Cuando aumenta la densidad, cada guanaco dispone de menos forraje. Las hembras en peor condición crían menos",
                     "chulengos y los chulengos sobreviven menos su primer invierno; los adultos casi no se ven afectados. El freno ψ(N)",
                     "resume ese efecto: vale 1 con pocos guanacos y baja a medida que N aumenta, más o menos bruscamente según θ."),
-              "ψ(N) = 1 / (1 + (N / K<sub>½</sub>)<sup>θ</sup>);<br>f(N) = f · ψ(N);<br>S<sub>0</sub>(N) = S<sub>0</sub> · ψ(N)",
+              "ψ(N) = 1 / (1 + (N / K<sub>½</sub>)<sup>θ</sup>);<br>f(N) = f · ψ(N);<br>S<sub>0</sub>(N) = S<sub>0</sub> · ψ(N);<br>λ(K) = 1",
               c("ψ(N): freno por densidad, entre 0 y 1",
                 "N: número de guanacos",
                 "K<sub>½</sub>: N con el que ψ(N) = 0,5",
                 "θ: forma del freno (cuán brusco es)",
                 "f(N), S<sub>0</sub>(N): fecundidad y supervivencia de fondo de los chulengos (edad 0) con N guanacos",
-                "f, S<sub>0</sub>: las mismas sin densodependencia"),
+                "f, S<sub>0</sub>: las mismas sin densodependencia",
+                "λ(K): tasa de crecimiento anual de la población en un año promedio, con N = K",
+                "K: capacidad de carga (número de guanacos); fija el valor de K<sub>½</sub>"),
               div(class = "hw-ctl", fluidRow(
                 column(6, sliderInput("eq_theta", "Forma del freno (θ)", 1, 6, 2, step = 0.5)),
                 column(6, sliderInput("eq_khalf", "Guanacos con el freno a la mitad (K½)", 2000, 40000, 20000, step = 1000, sep = ".")))),
@@ -496,7 +499,7 @@ ui <- fluidPage(
               tagList(
                 div(class = "hw-ctl", fluidRow(
                   column(4, sliderInput("eq_diet", "Guanaco en la dieta del puma (1 − α)", 0, 100, 60, step = 5, post = " %")),
-                  column(4, sliderInput("eq_half", "Presas por puma con la mitad de guanacos (% de hoy)", 55, 100, 90, step = 5, post = " %")),
+                  column(4, sliderInput("eq_half", "Caza por puma con la mitad de guanacos (g(N₀/2) / g(N₀))", 55, 100, 90, step = 5, post = " %")),
                   column(4, sliderInput("eq_r", "Velocidad de ajuste (r)", 0.05, 1, 0.25, step = 0.05)))),
                 fluidRow(column(6, plotOutput("eq_puma_func", height = "280px")),
                          column(6, plotOutput("eq_puma_num", height = "280px")))),
