@@ -57,7 +57,7 @@ siguiente <- function(id, destino) div(style = "margin-top:14px; text-align:righ
   actionButton(id, paste("Siguiente:", destino, "→"), class = "btn-default btn-sm"))
 
 # Sub-pestaña de Ecuaciones: proceso biológico, ecuación, gráficos e implicancias
-# simbolos: vector "símbolo: definición", una por renglón (en dos columnas si hay espacio); nota: aclaración opcional debajo
+# simbolos: vector "símbolo: definición", una por renglón; nota: aclaración opcional debajo
 eq_box <- function(tipo, rotulo, ...) div(class = paste("eq-sec", tipo), div(class = "eq-lab", rotulo), div(class = "eq-body", ...))
 eq_layout <- function(titulo, biologia, ecuacion, simbolos, controles, graficos, interp_id, nota = NULL) tagList(
   h4(class = "eq-title", titulo),
@@ -136,11 +136,11 @@ ui <- fluidPage(
     .eq-mat {border-left: 4px solid #2c6aa0;} .eq-mat .eq-lab {background: #eaf1f8; color: #1f4e79;}
     .eq-gra {border-left: 4px solid #7a8794;} .eq-gra .eq-lab {background: #f2f4f6; color: #44546a;}
     .eq-int {border-left: 4px solid #d98c2b;} .eq-int .eq-lab {background: #fcf3e6; color: #8a5a12;}
-    .eq-sym {column-count: 2; column-gap: 28px; font-size: 13px; color: #44546a;}
-    .eq-sym .sym-row {display: flex; gap: 10px; break-inside: avoid; margin-bottom: 3px;}
-    .eq-sym .sym {flex: 0 0 5.2em; font-weight: 600; color: #1f4e79;}
+    .eq-sym {font-size: 12px; line-height: 1.45; color: #44546a;}
+    .eq-sym .sym-row {display: flex; gap: 10px; white-space: nowrap;}
+    .eq-sym .sym {flex: 0 0 5.4em; font-weight: 600; color: #1f4e79;}
     .eq-nota {font-size: 12.5px; color: #44546a; margin-top: 6px;}
-    @media (max-width: 900px) {.eq-sym {column-count: 1;}}
+    @media (max-width: 1200px) {.eq-sym .sym-row {white-space: normal;}}
     .hw-ctl {background: #fafbfc; border: 1px solid #e3e8ee; border-radius: 6px; padding: 8px 12px 0 12px; margin-bottom: 10px;}
     .hw-ctl-title {font-size: 12.5px; color: #5b7690; margin-bottom: 6px;}
     /* Calendario circular de temporadas */
@@ -475,7 +475,7 @@ ui <- fluidPage(
                 "K: capacidad de carga (número de guanacos); fija el valor de K<sub>½</sub>"),
               div(class = "hw-ctl", fluidRow(
                 column(6, sliderInput("eq_theta", "Forma del freno (θ)", 1, 6, 2, step = 0.5)),
-                column(6, sliderInput("eq_khalf", "Guanacos con el freno a la mitad (K½)", 2000, 40000, 20000, step = 1000, sep = ".")))),
+                column(6, sliderInput("eq_N", "Número de guanacos (N)", 0, 60000, 6000, step = 500, sep = ".")))),
               fluidRow(column(6, plotOutput("eq_dd_d", height = "300px")),
                        column(6, plotOutput("eq_dd_rates", height = "300px"))),
               "eq_dd_info")),
@@ -1160,30 +1160,47 @@ server <- function(input, output, session) {
   })
 
   # --- Densodependencia ---
+  # K y ψ(K) de los valores por defecto del modelo; para cada θ, K½ se ajusta para que ψ(K) no cambie (λ(K) = 1)
+  eq_K <- d$K_density * d$area_km2
+  eq_psiK <- 1 / (1 + (eq_K / K_half_for(d))^d$dd_theta)
   eq_d <- function(N, kh, th) 1 / (1 + (N / kh)^th)
+  eq_dd <- reactive({
+    th <- input$eq_theta; N <- input$eq_N
+    kh <- eq_K * (eq_psiK / (1 - eq_psiK))^(1 / th)
+    list(th = th, N = N, kh = kh, psi = eq_d(N, kh, th), x = seq(0, 60000, length.out = 400))
+  })
+  eq_marcas <- function(v) {
+    abline(v = eq_K, lty = 2, col = cG); abline(v = v$N, col = cR)
+    mtext(c("K", "N"), side = 3, at = c(eq_K, v$N), line = 0.1, col = c(cG, cR), cex = 0.8)
+  }
   output$eq_dd_d <- renderPlot({
-    th <- input$eq_theta; kh <- input$eq_khalf; N <- seq(0, 3 * kh, length.out = 400); eq_par()
-    plot(N, eq_d(N, kh, th), type = "l", lwd = 2, col = cB, ylim = c(0, 1), xlab = "Guanacos (N)", ylab = "ψ(N)",
-         main = "El freno")
-    if (th != 1) lines(N, eq_d(N, kh, 1), lty = 2, col = cG)
-    abline(v = kh, lty = 3, col = cG); abline(h = 0.5, lty = 3, col = cG)
-    legend("topright", c(paste0("θ = ", eqn(th, 1)), if (th != 1) "θ = 1"), lty = c(1, if (th != 1) 2), lwd = c(2, 1),
-           col = c(cB, if (th != 1) cG), bty = "n")
+    v <- eq_dd(); eq_par()
+    plot(v$x, eq_d(v$x, v$kh, v$th), type = "l", lwd = 2, col = cB, ylim = c(0, 1), xlab = "Guanacos (N)", ylab = "ψ(N)",
+         main = "El freno", xaxt = "n")
+    axis(1, at = seq(0, 60000, 10000), labels = format(seq(0, 60000, 10000), big.mark = ".", decimal.mark = ","))
+    if (v$th != 1) lines(v$x, eq_d(v$x, eq_K * (eq_psiK / (1 - eq_psiK)), 1), lty = 2, col = cG)
+    abline(h = 0.5, lty = 3, col = cG); eq_marcas(v); points(v$N, v$psi, pch = 16, col = cR)
+    legend("topright", c(paste0("θ = ", eqn(v$th, 1)), if (v$th != 1) "θ = 1"), lty = c(1, if (v$th != 1) 2),
+           lwd = c(2, 1), col = c(cB, if (v$th != 1) cG), bty = "n")
   })
   output$eq_dd_rates <- renderPlot({
-    th <- input$eq_theta; kh <- input$eq_khalf; N <- seq(0, 3 * kh, length.out = 400); dd <- eq_d(N, kh, th); eq_par()
-    plot(N, 0.85 * dd, type = "l", lwd = 2, col = cO, ylim = c(0, 1), xlab = "Guanacos (N)", ylab = "Tasa",
-         main = "Lo que frena")
-    lines(N, 0.67 * dd, lwd = 2, col = cB); abline(v = kh, lty = 3, col = cG)
-    legend("topright", c("supervivencia de chulengos (0,85 sin freno)", "fecundidad (0,67 sin freno)"),
+    v <- eq_dd(); dd <- eq_d(v$x, v$kh, v$th); eq_par()
+    plot(v$x, 0.85 * dd, type = "l", lwd = 2, col = cO, ylim = c(0, 1), xlab = "Guanacos (N)", ylab = "Tasa",
+         main = "Lo que frena", xaxt = "n")
+    axis(1, at = seq(0, 60000, 10000), labels = format(seq(0, 60000, 10000), big.mark = ".", decimal.mark = ","))
+    lines(v$x, 0.67 * dd, lwd = 2, col = cB); eq_marcas(v)
+    points(c(v$N, v$N), c(0.85, 0.67) * v$psi, pch = 16, col = cR)
+    legend("topright", c("S₀(N): supervivencia de chulengos (S₀ = 0,85)", "f(N): fecundidad (f = 0,67)"),
            col = c(cO, cB), lwd = 2, bty = "n", cex = 0.85)
   })
   output$eq_dd_info <- renderUI({
-    th <- input$eq_theta; kh <- input$eq_khalf
-    f1 <- 0.67 * eq_d(kh, kh, th); f2 <- 0.67 * eq_d(kh / 2, kh, th)
-    ayuda(sprintf(paste0("Cuando la densidad baja, el freno se afloja y cada hembra produce más chulengos. ",
-                         "Por ejemplo, si baja de K½ (%s guanacos) a la mitad, la fecundidad sube de %s a %s chulengos por hembra."),
-                  format(kh, big.mark = ".", decimal.mark = ","), eqn(f1), eqn(f2)))
+    v <- eq_dd()
+    ayuda(sprintf(paste0("Con %s guanacos (%s %% de K), ψ(N) = %s: la fecundidad es f(N) = %s chulengos por hembra (%s sin freno) ",
+                         "y la supervivencia de los chulengos, S₀(N) = %s (%s sin freno). En K (%s guanacos) ambas son %s %% menores que sin freno, ",
+                         "con cualquier θ: es el freno que hace λ(K) = 1. Con θ = %s, K½ = %s guanacos. ",
+                         "Cuando la remoción baja N, el freno se afloja: más chulengos por hembra y más chulengos que sobreviven."),
+                  fmtn(v$N), round(100 * v$N / eq_K), eqn(v$psi, 3), eqn(0.67 * v$psi), eqn(0.67), eqn(0.85 * v$psi), eqn(0.85),
+                  fmtn(eq_K), round(100 * (1 - eq_psiK)), eqn(v$th, 1), fmtn(round(v$kh, -2))))
   })
 
   # --- Pumas ---
