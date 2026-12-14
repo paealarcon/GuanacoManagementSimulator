@@ -417,7 +417,7 @@ ui <- fluidPage(
                     "total de todas las causas y cae de forma exponencial a medida que esa presión aumenta. La regla es la misma para",
                     "machos y hembras. Año tras año, la supervivencia anual define cuántos años vive cada animal y, en las hembras,",
                     "cuántos chulengos puede tener a lo largo de su vida."),
-              "S = e<sup>−(h<sub>fondo</sub> + h<sub>agregada</sub>)</sup> = (1 − x<sub>fondo</sub>)(1 − x<sub>agregada</sub>) &nbsp;&nbsp;·&nbsp;&nbsp; h = −ln(1 − x) &nbsp;&nbsp;·&nbsp;&nbsp; P(vivir hasta la edad a) = S<sup>a − 3</sup>",
+              "S = e<sup>−(h<sub>fondo</sub> + h<sub>agregada</sub>)</sup> = (1 − x<sub>fondo</sub>)(1 − x<sub>agregada</sub>);<br>h = −ln(1 − x);<br>P(vivir hasta la edad a) = S<sup>a − 3</sup>",
               "x: fracción de adultos que una causa mataría sola en un año &nbsp;·&nbsp; h: presión (riesgo instantáneo) de esa causa &nbsp;·&nbsp; S: supervivencia anual &nbsp;·&nbsp; desde los 13 años, la supervivencia de fondo cae un 20 % (vejez)",
               div(class = "hw-ctl", fluidRow(
                 column(6, sliderInput("eq_xbg", "Mortalidad de fondo de los adultos (por año)", 0, 20, 4.5, step = 0.5, post = " %")),
@@ -444,7 +444,7 @@ ui <- fluidPage(
               paste("Cuando aumenta la densidad, cada guanaco dispone de menos forraje. Las hembras en peor condición crían menos",
                     "chulengos y los chulengos sobreviven menos su primer invierno; los adultos casi no se ven afectados. El freno d(N)",
                     "resume ese efecto: vale 1 con pocos guanacos y baja a medida que N aumenta, más o menos bruscamente según θ."),
-              "d(N) = 1 / (1 + (N / K<sub>½</sub>)<sup>θ</sup>) &nbsp;&nbsp;·&nbsp;&nbsp; fecundidad = f · d(N) &nbsp;&nbsp;·&nbsp;&nbsp; supervivencia de chulengos = s · d(N)",
+              "d(N) = 1 / (1 + (N / K<sub>½</sub>)<sup>θ</sup>);<br>fecundidad = f · d(N);<br>supervivencia de chulengos = s · d(N)",
               "N: guanacos &nbsp;·&nbsp; K<sub>½</sub>: N con el freno a la mitad &nbsp;·&nbsp; θ: forma del freno &nbsp;·&nbsp; f, s: fecundidad y supervivencia de chulengos sin hacinamiento",
               div(class = "hw-ctl", fluidRow(
                 column(6, sliderInput("eq_theta", "θ: forma del freno", 1, 6, 2, step = 0.5)),
@@ -459,7 +459,7 @@ ui <- fluidPage(
                     "disminuyen, las ovejas y las otras presas siguen alimentando a los pumas (los subsidian), así que los pumas",
                     "disminuyen menos y más tarde que los guanacos (respuesta numérica). En el modelo, el aporte de esas otras presas",
                     "se supone constante."),
-              "presas por puma ∝ N / (N<sub>h</sub> + N) &nbsp;&nbsp;·&nbsp;&nbsp; P* = P<sub>0</sub> (a + (1 − a) N/N<sub>0</sub>) &nbsp;&nbsp;·&nbsp;&nbsp; P<sub>t+1</sub> = P<sub>t</sub> e<sup>r (1 − P<sub>t</sub>/P*)</sup>",
+              "presas por puma ∝ N / (N<sub>h</sub> + N);<br>P* = P<sub>0</sub> (a + (1 − a) N/N<sub>0</sub>);<br>P<sub>t+1</sub> = P<sub>t</sub> e<sup>r (1 − P<sub>t</sub>/P*)</sup>",
               "N<sub>0</sub>, P<sub>0</sub>: guanacos y pumas hoy &nbsp;·&nbsp; N<sub>h</sub>: guanacos con los que cada puma caza la mitad de su máximo &nbsp;·&nbsp; a: parte de la dieta que no son guanacos &nbsp;·&nbsp; P*: pumas que sostiene la disponibilidad de presas &nbsp;·&nbsp; r: velocidad de ajuste",
               tagList(
                 div(class = "hw-ctl", fluidRow(
@@ -476,7 +476,7 @@ ui <- fluidPage(
                     "la población real puede estar por encima o por debajo de la estimación. El error se resume en el",
                     "coeficiente de variación (CV). Desde el segundo año, el cupo se aplica sobre una estimación prudente, un valor bajo",
                     "dentro del rango plausible, que la población real supera con alta probabilidad."),
-              "N̂ = N · e<sup>η</sup>, η ~ Normal(−σ²/2, σ²), σ² = ln(1 + CV²) &nbsp;&nbsp;·&nbsp;&nbsp; N<sub>p</sub> = N̂ · e<sup>z<sub>p</sub> σ</sup> &nbsp;&nbsp;·&nbsp;&nbsp; Q<sub>t</sub> = (cupo / N<sub>0</sub>) · N<sub>p</sub>",
+              "N̂ = N · e<sup>η</sup>, η ~ Normal(−σ²/2, σ²), σ² = ln(1 + CV²);<br>N<sub>p</sub> = N̂ · e<sup>z<sub>p</sub> σ</sup>;<br>Q<sub>t</sub> = (cupo / N<sub>0</sub>) · N<sub>p</sub>",
               "N: población real &nbsp;·&nbsp; N̂: estimación &nbsp;·&nbsp; CV: coeficiente de variación del conteo &nbsp;·&nbsp; z<sub>p</sub>: cuantil normal del percentil elegido (z<sub>20</sub> = −0,84) &nbsp;·&nbsp; N<sub>p</sub>: estimación prudente &nbsp;·&nbsp; Q<sub>t</sub>: cupo del año t ≥ 2 (el año 1 es el cupo ingresado) &nbsp;·&nbsp; N<sub>0</sub>: población estimada hoy",
               div(class = "hw-ctl", fluidRow(
                 column(6, sliderInput("eq_cv", "CV del conteo", 2, 60, 20, step = 1, post = " %")),
