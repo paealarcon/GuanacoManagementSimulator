@@ -436,8 +436,7 @@ ui <- fluidPage(
               div(class = "hw-ctl", fluidRow(
                 column(6, sliderInput("eq_xbg", HTML("Mortalidad de fondo de los adultos, por año (x<sub>F</sub>)"), 0, 20, 4.5, step = 0.5, post = " %")),
                 column(6, sliderInput("eq_xadd", HTML("Mortalidad agregada: pumas, alambrados, rutas, caza, por año (x<sub>A</sub>)"), 0, 20, 4, step = 0.5, post = " %")))),
-              fluidRow(column(6, plotOutput("eq_surv_curve", height = "300px")),
-                       column(6, plotOutput("eq_surv_life", height = "300px"))),
+              plotOutput("eq_surv_life", height = "320px"),
               "eq_surv_info")),
             tabPanel("Reproducción", eq_layout(
               "Reproducción: hembras, machos y azar",
@@ -1109,23 +1108,16 @@ server <- function(input, output, session) {
     list(xb = xb, xa = xa, hb = hb, ha = ha, Sb = 1 - xb, S = (1 - xb) * (1 - xa), ages = ages,
          l_bg = l_bg, l_all = l_all, yrs_bg = sum(l_bg), yrs_all = sum(l_all))
   })
-  output$eq_surv_curve <- renderPlot({
-    v <- eq_s(); h <- seq(0, max(0.6, 1.3 * (v$hb + v$ha)), length.out = 300); eq_par()
-    plot(h, exp(-h), type = "l", lwd = 2, col = cB, ylim = c(min(exp(-max(h))) * 0.95, 1), xlab = "Presión total de mortalidad h",
-         ylab = "Supervivencia anual S", main = "Supervivencia de un adulto en un año")
-    segments(v$hb, 0, v$hb, v$Sb, lty = 3, col = cG); segments(v$hb + v$ha, 0, v$hb + v$ha, v$S, lty = 3, col = cR)
-    points(c(v$hb, v$hb + v$ha), c(v$Sb, v$S), pch = 16, col = c(cG, cR), cex = 1.5)
-    legend("topright", c(paste0("solo fondo: S = ", eqn(v$Sb, 3)), paste0("fondo + agregada: S = ", eqn(v$S, 3))),
-           pch = 16, col = c(cG, cR), bty = "n")
-  })
   output$eq_surv_life <- renderPlot({
     v <- eq_s(); eq_par()
-    plot(v$ages, v$l_bg, type = "o", pch = 16, col = cG, ylim = c(0, 1), xlab = "Edad (años)",
-         ylab = "Probabilidad de seguir viva", main = "Una hembra que llega a los 3 años")
+    plot(v$ages, v$l_bg, type = "o", pch = 16, col = cG, ylim = c(0, 1), xlab = expression("Edad, " * a * " (años)"),
+         ylab = expression("Probabilidad de seguir viva, " * l[a]), main = "Una hembra que llega a los 3 años")
     polygon(c(v$ages, rev(v$ages)), c(v$l_all, rep(0, length(v$ages))), col = adjustcolor(cR, 0.15), border = NA)
     lines(v$ages, v$l_all, type = "o", pch = 16, col = cR)
-    abline(v = 12.5, lty = 3, col = cG)
-    legend("topright", c("solo fondo", "fondo + agregada"), col = c(cG, cR), pch = 16, lwd = 1, bty = "n")
+    abline(v = 12.5, lty = 3, col = cG); text(12.5, 0.04, "vejez →", pos = 4, col = cG, cex = 0.85)
+    legend("topright", as.expression(list(bquote("solo fondo:  " * S[a] == .(eqn(v$Sb, 3)) * " (a < 13)"),
+                                          bquote("fondo + agregada:  " * S[a] == .(eqn(v$S, 3)) * " (a < 13)"))),
+           col = c(cG, cR), pch = 16, lwd = 1, bty = "n")
   })
   output$eq_surv_info <- renderUI({
     v <- eq_s(); f <- 0.67
@@ -1139,14 +1131,14 @@ server <- function(input, output, session) {
   output$eq_rep_males <- renderPlot({
     f <- input$eq_f; m <- input$eq_fpm; x <- seq(0, 50, length.out = 400); eq_par()
     plot(x, 100 * f * pmin(1, m * x / 100), type = "l", lwd = 2, col = cB, ylim = c(0, 105),
-         xlab = "Machos reproductores por cada 100 hembras", ylab = "Chulengos por cada 100 hembras",
+         xlab = expression("Machos por 100 hembras, " * 100 %.% N[m] / N[f]), ylab = expression("Chulengos por 100 hembras, " * 100 %.% C / N[f]),
          main = "Nacimientos según los machos")
     abline(v = 100 / m, lty = 3, col = cG)
     text(100 / m, 8, paste0("1 macho cada ", m, " hembras"), pos = 4, cex = 0.85, col = cG)
   })
   output$eq_rep_binom <- renderPlot({
     f <- input$eq_f; k <- 0:100; eq_par()
-    plot(k, dbinom(k, 100, f), type = "h", lwd = 2, col = cB, xlab = "Chulengos nacidos de 100 hembras",
+    plot(k, dbinom(k, 100, f), type = "h", lwd = 2, col = cB, xlab = expression("Chulengos, " * C * ", con " * N[f] == 100),
          ylab = "", yaxt = "n", main = "El azar: mismas tasas, otro año")
     abline(v = 100 * f, lty = 2, col = cR)
   })
@@ -1185,7 +1177,7 @@ server <- function(input, output, session) {
   })
   output$eq_dd_rates <- renderPlot({
     v <- eq_dd(); dd <- eq_d(v$x, v$kh, v$th); eq_par()
-    plot(v$x, 0.85 * dd, type = "l", lwd = 2, col = cO, ylim = c(0, 1), xlab = "Guanacos (N)", ylab = "Tasa",
+    plot(v$x, 0.85 * dd, type = "l", lwd = 2, col = cO, ylim = c(0, 1), xlab = "Guanacos (N)", ylab = expression(f(N) * ",  " * S[0](N)),
          main = "Lo que frena", xaxt = "n")
     axis(1, at = seq(0, 60000, 10000), labels = format(seq(0, 60000, 10000), big.mark = ".", decimal.mark = ","))
     lines(v$x, 0.67 * dd, lwd = 2, col = cB); eq_marcas(v)
@@ -1216,20 +1208,20 @@ server <- function(input, output, session) {
   output$eq_puma_func <- renderPlot({
     v <- eq_pm(); x <- seq(0.01, 1.5, length.out = 300); eq_par()
     plot(100 * x, 100 * v$g(x), type = "l", lwd = 2, col = cB, ylim = c(0, max(100 * v$g(x)) * 1.05),
-         xlab = "Guanacos (% de hoy)", ylab = "Presas por puma (% de hoy)", main = "Respuesta funcional")
+         xlab = expression("Guanacos, " * N / N[0] * " (%)"), ylab = expression("Caza por puma, " * g(N) / g(N[0]) * " (%)"), main = "Respuesta funcional")
     abline(v = c(50, 100), lty = 3, col = cG)
   })
   output$eq_puma_num <- renderPlot({
     v <- eq_pm(); x <- seq(0, 1.5, length.out = 300); eq_par()
     plot(100 * x, 100 * v$Pst(x), type = "l", lwd = 2, col = cB, ylim = c(0, 160),
-         xlab = "Guanacos (% de hoy)", ylab = "Pumas sostenidos (% de hoy)", main = "Respuesta numérica")
+         xlab = expression("Guanacos, " * N / N[0] * " (%)"), ylab = expression("Pumas sostenidos, " * P^"*" / P[0] * " (%)"), main = "Respuesta numérica")
     abline(h = 100 * v$a, lty = 2, col = cG); abline(v = 100, lty = 3, col = cG)
     text(150, 100 * v$a, "solo con otras presas", adj = c(1, -0.6), cex = 0.85, col = cG)
   })
   output$eq_puma_time <- renderPlot({
     v <- eq_pm(); eq_par()
-    plot(0:20, 100 * v$P, type = "o", pch = 16, col = cB, ylim = c(0, 105), xlab = "Años",
-         ylab = "Pumas (% de hoy)", main = "Si los guanacos bajaran a la mitad")
+    plot(0:20, 100 * v$P, type = "o", pch = 16, col = cB, ylim = c(0, 105), xlab = expression("Años, " * t),
+         ylab = expression("Pumas, " * P[t] / P[0] * " (%)"), main = "Si los guanacos bajaran a la mitad")
     abline(h = 100 * v$tgt, lty = 2, col = cG)
   })
   output$eq_puma_info <- renderUI({
@@ -1248,7 +1240,7 @@ server <- function(input, output, session) {
   })
   output$eq_count_dist <- renderPlot({
     v <- eq_ct(); x <- seq(exp(-4 * v$sl), exp(4 * v$sl), length.out = 400); y <- dlnorm(x, 0, v$sl); eq_par()
-    plot(100 * x, y, type = "l", lwd = 2, col = cB, xlab = "Población real (% de la estimación)", ylab = "", yaxt = "n",
+    plot(100 * x, y, type = "l", lwd = 2, col = cB, xlab = expression("Población real, " * N / hat(N) * " (%)"), ylab = "", yaxt = "n",
          main = "Qué dice un conteo")
     xs <- x[x <= v$pr]
     polygon(100 * c(xs, rev(xs)), c(dlnorm(xs, 0, v$sl), rep(0, length(xs))), col = adjustcolor(cR, 0.25), border = NA)
@@ -1258,7 +1250,7 @@ server <- function(input, output, session) {
   output$eq_count_cv <- renderPlot({
     v <- eq_ct(); cv <- seq(0.02, 0.6, by = 0.005); eq_par()
     plot(100 * cv, 100 * exp(v$z * sqrt(log(1 + cv^2))), type = "l", lwd = 2, col = cB, ylim = c(0, 100),
-         xlab = "CV del conteo (%)", ylab = "Estimación prudente (% de la estimación)", main = "Precisión y prudencia")
+         xlab = "CV del conteo (%)", ylab = expression("Estimación prudente, " * N[p] / hat(N) * " (%)"), main = "Precisión y prudencia")
     points(100 * v$cv, 100 * v$pr, pch = 16, col = cR, cex = 1.4)
   })
   output$eq_count_info <- renderUI({
