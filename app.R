@@ -481,20 +481,25 @@ ui <- fluidPage(
             tabPanel("Pumas", eq_layout(
               "Pumas: respuesta funcional y numérica",
               paste("Los pumas cazan guanacos, ovejas y otras especies presas silvestres. Cuando los guanacos escasean, cada puma los encuentra menos",
-                    "y caza menos (respuesta funcional). El número de pumas depende del alimento total disponible: cuando los guanacos",
+                    "y caza menos (respuesta funcional de tipo II, de Holling: crece con los guanacos pero se satura, porque cada caza lleva tiempo). El número de pumas depende del alimento total disponible: cuando los guanacos",
                     "disminuyen, las ovejas y las otras presas siguen alimentando a los pumas (los subsidian), así que los pumas",
                     "disminuyen menos y más tarde que los guanacos (respuesta numérica). En el modelo, el aporte de esas otras presas",
                     "se supone constante."),
-              "g(N) ∝ N / (N<sub>½</sub> + N);<br>P* = P<sub>0</sub> (α + (1 − α) N/N<sub>0</sub>);<br>P<sub>t+1</sub> = P<sub>t</sub> e<sup>r (1 − P<sub>t</sub>/P*)</sup>",
+              paste0("g(N) = g(N<sub>0</sub>) · [N / (N<sub>½</sub> + N)] / [N<sub>0</sub> / (N<sub>½</sub> + N<sub>0</sub>)];<br>",
+                     "P* = P<sub>0</sub> (α + (1 − α) N/N<sub>0</sub>);<br>",
+                     "P<sub>t+1</sub> = P<sub>t</sub> e<sup>r (1 − P<sub>t</sub>/P*)</sup>;<br>",
+                     "h<sub>P</sub> = P<sub>t</sub> · g(N) / N"),
               c("g(N): número de guanacos que caza un puma por año",
+                "g(N<sub>0</sub>): el mismo al inicio (presas por puma × fracción de guanacos)",
                 "N: número de guanacos",
                 "N<sub>½</sub>: N con el que g(N) es la mitad de su máximo",
+                "N<sub>0</sub>: número estimado de guanacos al inicio",
                 "P*: número de pumas que sostienen las presas disponibles",
                 "P<sub>0</sub>: número de pumas al inicio",
                 "α: fracción de la dieta del puma que no son guanacos",
-                "N<sub>0</sub>: número estimado de guanacos al inicio",
                 "P<sub>t</sub>: número de pumas en el año t",
-                "r: tasa con la que P<sub>t</sub> se acerca a P*"),
+                "r: tasa intrínseca de crecimiento anual de los pumas (modelo de Ricker)",
+                "h<sub>P</sub>: presión anual de los pumas sobre cada guanaco (parte de h<sub>A</sub>)"),
               tagList(
                 div(class = "hw-ctl", fluidRow(
                   column(4, sliderInput("eq_diet", "Guanaco en la dieta del puma (1 − α)", 0, 100, 60, step = 5, post = " %")),
@@ -1226,11 +1231,11 @@ server <- function(input, output, session) {
   })
   output$eq_puma_info <- renderUI({
     v <- eq_pm()
-    ayuda(sprintf(paste0("Con la mitad de guanacos, el riesgo de cada guanaco de morir por un puma es %s veces el actual al principio y %s ",
-                         "veces cuando los pumas ya se ajustaron. La depredación actúa al revés que el forraje: aprieta más cuantos menos ",
+    helpText(HTML(sprintf(paste0("Con la mitad de guanacos, h<sub>P</sub> es %s veces la actual mientras siguen los mismos pumas y %s ",
+                         "veces cuando los pumas ya se ajustaron a P*: cada puma caza casi lo mismo, pero entre menos guanacos. La depredación actúa al revés que el forraje: aprieta más cuantos menos ",
                          "guanacos quedan. Cuanta más oveja y otras presas en la dieta del puma, más fuerte es este efecto. Por eso, por ",
                          "debajo de cierta abundancia, la población declina aun sin remoción (la trampa del puma)."),
-                  eqn(v$h / 0.5, 1), eqn(v$tgt * v$h / 0.5, 1)))
+                  eqn(v$h / 0.5, 1), eqn(v$tgt * v$h / 0.5, 1))))
   })
 
   # --- Conteo ---
