@@ -171,7 +171,7 @@ ui <- fluidPage(
     .q-mes {font-size: 9.5px;}
     .ver {font-size: 11px; margin-top: 3px;}
     /* Encabezado con la foto */
-    .banner {position: relative; height: 150px; margin: 12px 0 12px 0; border-radius: 6px;
+    .banner {position: relative; height: 260px; margin: 12px 0 12px 0; border-radius: 6px;
              background: url('guanacos.jpg') center 12% / cover no-repeat;}
     .banner h1 {position: absolute; left: 22px; top: 10px; margin: 0; font-size: 40px; font-weight: 400; line-height: 1.1; color: #1f4e79;}
     .banner-sub {position: absolute; left: 24px; top: 56px; font-size: 17px; color: #2c5f8a;}
