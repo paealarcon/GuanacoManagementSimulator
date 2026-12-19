@@ -1,5 +1,5 @@
 # =============================================================================
-# GuanacoSim: escenarios de manejo y riesgo (aplicación Shiny)
+# SimGuana: escenarios de manejo y riesgo (aplicación Shiny)
 # -----------------------------------------------------------------------------
 # Interfaz del modelo de guanaco_model.R. Se corre con shiny::runApp() desde
 # esta carpeta. La descripción del modelo está en el documento «Modelo de
@@ -50,22 +50,39 @@ intro <- function(..., ver = NULL) helpText(paste0(...),
   if (!is.null(ver)) div(class = "ver", paste0("Ver Ecuaciones › ", ver, ".")))
 # Cita de un valor publicado
 cita <- function(...) div(class = "cita", paste0(...))
+# Referencia completa en la pestaña Referencias: cita, dónde se usa y enlace opcional
+ref_item <- function(texto, uso, url = NULL) div(class = "ref-item", HTML(texto),
+  if (!is.null(url)) tagList(" ", a(href = url, target = "_blank", url)),
+  span(class = "ref-uso", paste("Se usa en:", uso)))
 # Opciones finas, plegadas
 mas <- function(titulo, ...) tags$details(class = "mas", tags$summary(titulo), div(class = "mas-cuerpo", ...))
-# Botón para pasar a la pestaña siguiente
-siguiente <- function(id, destino) div(style = "margin-top:14px; text-align:right;",
-  actionButton(id, paste("Siguiente:", destino, "→"), class = "btn-default btn-sm"))
+# Páginas de la barra de pasos y del menú Más
+paginas <- c(pob = "1. La población", superv = "2. Supervivencia", repro = "3. Reproducción", clima = "4. Clima",
+             remocion = "5. Remoción", sim = "Simular", res = "Resultados", cmp = "Comparaciones", sens = "Sensibilidad",
+             hw = "Ecuaciones", refs = "Referencias", chk = "Chequeo")
+con_resumen <- c("pob", "superv", "repro", "clima", "remocion", "sim", "res")
+ir_js <- function(p) sprintf("ir('%s'); return false;", p)
+paso_btn <- function(p, titulo, num = NULL, clase = NULL) tags$a(class = paste("paso-btn", clase, if (p == "pob") "on"),
+  href = "#", `data-pagina` = p, onclick = ir_js(p),
+  if (!is.null(num)) span(class = "c", num), if (identical(clase, "sim")) icon("play"), titulo)
+menu_item <- function(p, titulo) tags$li(`data-pagina` = p, tags$a(href = "#", onclick = ir_js(p), titulo))
+# Botones Anterior / Siguiente al pie de cada paso
+navega <- function(ant = NULL, sig = NULL) div(class = "navega",
+  if (!is.null(ant)) tags$button(class = "btn btn-default", onclick = ir_js(ant), paste("‹", paginas[[ant]])) else span(),
+  if (!is.null(sig)) tags$button(class = "btn btn-primary", onclick = ir_js(sig), paste("Siguiente:", paginas[[sig]], "›")))
 
 # Sub-pestaña de Ecuaciones: proceso biológico, ecuación, gráficos e implicancias
-# simbolos: vector "símbolo: definición", una por renglón; nota: aclaración opcional debajo
+# simbolos: vector "símbolo: definición", una por renglón; nota: aclaración opcional debajo;
+# refs: valores publicados para los parámetros, "valor (lugar - autores año)", uno por renglón
 eq_box <- function(tipo, rotulo, ...) div(class = paste("eq-sec", tipo), div(class = "eq-lab", rotulo), div(class = "eq-body", ...))
-eq_layout <- function(titulo, biologia, ecuacion, simbolos, controles, graficos, interp_id, nota = NULL) tagList(
+eq_layout <- function(titulo, biologia, ecuacion, simbolos, controles, graficos, interp_id, nota = NULL, refs = NULL) tagList(
   h4(class = "eq-title", titulo),
   eq_box("eq-bio", "Proceso biológico", p(class = "hw-bio", biologia)),
   eq_box("eq-mat", "Ecuación", div(class = "formula", HTML(ecuacion)),
          div(class = "eq-sym", lapply(strsplit(simbolos, ": ", fixed = TRUE), function(x)
            div(class = "sym-row", span(class = "sym", HTML(x[1])), span(HTML(paste(x[-1], collapse = ": ")))))),
          if (!is.null(nota)) div(class = "eq-nota", HTML(nota))),
+  if (!is.null(refs)) eq_box("eq-ref", "Valores de referencia", lapply(refs, function(r) cita(HTML(r)))),
   eq_box("eq-gra", "Gráficamente:", controles, graficos),
   eq_box("eq-int", "Implicancias", uiOutput(interp_id)))
 
@@ -121,6 +138,9 @@ ui <- fluidPage(
     .formula {font-family: 'Cambria Math', 'STIX Two Math', Georgia, serif; font-size: 16px; background: #f4f7fa;
               border-left: 3px solid #2c6aa0; padding: 8px 12px; margin: 8px 0 12px 0; line-height: 1.7;}
     .hw-bio {font-size: 14.5px; margin: 0;}
+    .ref-item {font-size: 13.5px; margin: 0 0 10px 0; padding-left: 1.8em; text-indent: -1.8em; max-width: 980px;}
+    .ref-item a {word-break: break-all;}
+    .ref-uso {display: block; text-indent: 0; font-size: 12px; color: #6b7b8c; margin-top: 1px;}
     .cita {display: block; font-size: 12.5px; font-style: italic; color: #6b7b8c; margin: 2px 0 6px 0;}
     .eq-title {color: #1f4e79; font-weight: 700; margin: 16px 0 10px 0;}
     /* Ecuaciones: cada sección en su caja, con banda de color */
@@ -134,6 +154,7 @@ ui <- fluidPage(
     .eq-body .help-block {margin: 0;}
     .eq-bio {border-left: 4px solid #3f8f5f;} .eq-bio .eq-lab {background: #eaf5ee; color: #2f6b45;}
     .eq-mat {border-left: 4px solid #2c6aa0;} .eq-mat .eq-lab {background: #eaf1f8; color: #1f4e79;}
+    .eq-ref {border-left: 4px solid #9b8bb4;} .eq-ref .eq-lab {background: #f3f0f8; color: #5a4a78;}
     .eq-gra {border-left: 4px solid #7a8794;} .eq-gra .eq-lab {background: #f2f4f6; color: #44546a;}
     .eq-int {border-left: 4px solid #d98c2b;} .eq-int .eq-lab {background: #fcf3e6; color: #8a5a12;}
     .eq-sym {font-size: 12px; line-height: 1.45; color: #44546a;}
@@ -152,29 +173,86 @@ ui <- fluidPage(
     .q-mes {font-size: 9.5px;}
     .ver {font-size: 11px; margin-top: 3px;}
     /* Encabezado con la foto */
-    .banner {position: relative; height: 300px; margin: 12px 0 16px 0; border-radius: 6px;
+    .banner {position: relative; height: 150px; margin: 12px 0 12px 0; border-radius: 6px;
              background: url('guanacos.jpg') center 12% / cover no-repeat;}
     .banner h1 {position: absolute; left: 22px; top: 10px; margin: 0; font-size: 40px; font-weight: 400; line-height: 1.1; color: #1f4e79;}
     .banner-sub {position: absolute; left: 24px; top: 56px; font-size: 17px; color: #2c5f8a;}
     .banner-ver {position: absolute; right: 14px; top: 10px; font-size: 12px; font-weight: 600; color: #1f4e79;}
     .banner-credit {position: absolute; right: 12px; bottom: 8px; font-size: 11px; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,0.8);}
     @media (max-width: 600px) {.banner h1 {font-size: 30px;} .banner-sub {top: 46px; font-size: 14px;}}
-    /* Pestañas de entrada; SIMULAR en su propia fila, centrada y en mayúsculas */
-    #paso > li > a {padding: 6px 9px; font-size: 13px;}
-    #paso > li:last-child {float: none; clear: both; display: block; text-align: center;}
-    #paso > li:last-child > a {display: inline-block; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;}
+    /* Barra de pasos: 1 a 5, Simular y Resultados; lo secundario en el menú Más */
+    .pasos {display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px;}
+    .paso-btn {display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 8px; background: #fff;
+               border: 1px solid #d5dee8; color: #2b5d8a; font-weight: 600; font-size: 13.5px; cursor: pointer; text-decoration: none;}
+    .paso-btn:hover, .paso-btn:focus {background: #eef3f8; text-decoration: none; color: #2b5d8a;}
+    .paso-btn .c {display: inline-flex; width: 21px; height: 21px; border-radius: 50%; align-items: center; justify-content: center;
+                  background: #e8eef5; font-size: 12px;}
+    .paso-btn.on {background: #2b5d8a; border-color: #2b5d8a; color: #fff;} .paso-btn.on .c {background: #fff; color: #2b5d8a;}
+    .paso-btn.sim {background: #e9f4ec; border-color: #9fcdaa; color: #2c6e3c;} .paso-btn.sim.on {background: #2c6e3c; border-color: #2c6e3c; color: #fff;}
+    .paso-flecha {color: #aab6c3;}
+    .pasos .dropdown {margin-left: auto;}
+    .pasos .dropdown-menu {right: 0; left: auto; min-width: 210px;}
+    .pasos .dropdown-menu > li > a {cursor: pointer; padding: 6px 16px;}
+    .pasos .dropdown-menu > li.on > a {font-weight: 700; color: #2b5d8a;}
+    /* Cuerpo: página a la izquierda y resumen del escenario a la derecha (solo en los pasos) */
+    #cuerpo {display: flex; gap: 14px; align-items: flex-start;}
+    #cuerpo > .col-main {flex: 1 1 auto; min-width: 0; background: #fff; border: 1px solid #dfe6ee; border-radius: 8px; padding: 6px 18px 16px;}
+    #cuerpo > .col-resumen {flex: 0 0 300px; position: sticky; top: 10px;}
+    #cuerpo.sin-resumen > .col-resumen {display: none;}
+    @media (max-width: 900px) {#cuerpo {flex-direction: column;} #cuerpo > .col-resumen {flex-basis: auto; width: 100%; position: static;}}
+    /* Pasos de entrada en dos columnas de bloques */
+    .paso-entrada.active {display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start;}
+    .paso-entrada.active > :not(.bloque) {grid-column: 1 / -1;}
+    .paso-entrada.una-col.active {grid-template-columns: minmax(0, 640px);}
+    @media (max-width: 1100px) {.paso-entrada.active {grid-template-columns: 1fr;}}
+    .paso-entrada .bloque .shiny-input-container:not(.shiny-input-container-inline) {width: 100%;}
+    .navega {display: flex; justify-content: space-between; margin-top: 14px;}
+    /* Resumen del escenario */
+    .resumen {background: #fff; border: 1px solid #dfe6ee; border-radius: 8px; padding: 12px 14px;}
+    .resumen h4 {margin: 0 0 8px 0; color: #1f4e79; font-size: 16px;}
+    .res-fila {display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #e6ecf2; font-size: 13px;}
+    .res-fila b {text-align: right;}
+    .res-estado {margin: 10px 0; padding: 9px 10px; border-radius: 6px; font-size: 12.5px; background: #f4f8fb; border: 1px dashed #b9c8d8; color: #4d6074;}
+    .res-estado.viejo {background: #fff6e0; border-color: #e3c766; color: #6b5410;}
+    .res-estado.listo {background: #eef7f0; border-color: #9fcdaa; color: #2c6e3c;}
+    .res-estado a {cursor: pointer; font-weight: 600;}
+    #run {background: #2c6e3c; border-color: #2c6e3c;}
+    .vacio {margin: 14px 0; padding: 16px; border-radius: 8px; background: #f4f8fb; border: 1px dashed #b9c8d8; color: #4d6074;}
   "))),
-  tags$head(tags$title("GuanacoSim")),
+  tags$head(tags$title("SimGuana"), tags$script(HTML(
+    'function ir(p){ Shiny.setInputValue("ir", p, {priority: "event"}); }',
+    '$(document).on("shiny:connected", function(){',
+    '  Shiny.addCustomMessageHandler("pagina", function(m){',
+    '    $(".paso-btn, .pasos .dropdown-menu li").removeClass("on");',
+    '    $("[data-pagina=\'" + m.pagina + "\']").addClass("on");',
+    '    $("#cuerpo").toggleClass("sin-resumen", !m.resumen);',
+    '    $(window).trigger("resize");',
+    '  });',
+    '});'))),
   # Encabezado con la foto (www/guanacos.jpg)
-  div(class = "banner", h1("GuanacoSim"), div(class = "banner-sub", "Escenarios de manejo y riesgo"),
+  div(class = "banner", h1("SimGuana"), div(class = "banner-sub", "Escenarios de manejo y riesgo"),
       span(class = "banner-ver", "v1"), span(class = "banner-credit", "Foto: Gonzalo Ignazi")),
-  sidebarLayout(
-    # ===================== ENTRADAS =====================
-    sidebarPanel(width = 4,
-      tabsetPanel(id = "paso",
+  # Barra de pasos (principales) y menú Más (secundarias)
+  div(class = "pasos",
+    paso_btn("pob", "La población", 1), span(class = "paso-flecha", "›"),
+    paso_btn("superv", "Supervivencia", 2), span(class = "paso-flecha", "›"),
+    paso_btn("repro", "Reproducción", 3), span(class = "paso-flecha", "›"),
+    paso_btn("clima", "Clima", 4), span(class = "paso-flecha", "›"),
+    paso_btn("remocion", "Remoción", 5), span(class = "paso-flecha", "›"),
+    paso_btn("sim", "Simular", clase = "sim"), span(class = "paso-flecha", "›"),
+    paso_btn("res", "Resultados"),
+    div(class = "dropdown",
+      tags$a(class = "paso-btn dropdown-toggle", `data-toggle` = "dropdown", href = "#", icon("bars"), "Más"),
+      tags$ul(class = "dropdown-menu",
+        tags$li(class = "dropdown-header", "Analizar"), menu_item("cmp", "Comparaciones"), menu_item("sens", "Sensibilidad"),
+        tags$li(class = "dropdown-header", "Entender el modelo"), menu_item("hw", "Ecuaciones"), menu_item("refs", "Referencias"),
+        tags$li(class = "dropdown-header", "Técnico"), menu_item("chk", "Chequeo")))),
+  div(id = "cuerpo",
+    div(class = "col-main",
+      tabsetPanel(id = "pagina", type = "hidden", selected = "pob",
 
         # ===================== 1. POBLACIÓN =====================
-        tabPanel("1. Población", value = "pob",
+        tabPanel("1. La población", value = "pob", class = "paso-entrada",
           br(),
           intro("El punto de partida es la población de hoy: cuántos guanacos hay, cómo se reparten entre edades y sexos, ",
                 "y cuántos puede sostener el área, que es la abundancia en la que la población deja de crecer en un año promedio.", ver = "Densodependencia"),
@@ -208,49 +286,53 @@ ui <- fluidPage(
             radioButtons("K_method", NULL, c("Ingresarla" = "dens", "Calcularla con un balance forrajero" = "bal"), "dens", inline = TRUE),
             conditionalPanel("input.K_method == 'dens'",
               numericInput("K_density", "Guanacos por km² (K / superficie)", d$K_density, min = 0.5, step = 0.5),
-              ayuda("Densidad a la que, en un año promedio, la población deja de crecer: con menos guanacos crece y con más decrece."),
-              cita("~23 por km² (Estancia Cameron, Tierra del Fuego - Zubillaga et al. 2018)")),
+              ayuda("Densidad a la que, en un año promedio, la población deja de crecer: con menos guanacos crece y con más decrece.")),
             conditionalPanel("input.K_method == 'bal'",
               div(class = "formula", style = "font-size: 14px;",
                   HTML("K = (producción × fracción forrajera × uso − ovejas × consumo por oveja) / consumo por guanaco")),
               numericInput("bal_ppna", "Producción primaria neta aérea (g de materia seca por m² por año)", 60, min = 5, step = 5),
-              cita("~60 g/m²/año, 21-75 entre años (Río Mayo, Chubut - Jobbágy y Sala 2000)"),
-              cita("15-200 g/m²/año en coironales (Magallanes - Covacevich 2001)"),
-              cita("610-1060 g/m²/año en mallines (noroeste de Patagonia - Irisarri et al. 2012)"),
               sliderInput("bal_grass", "Fracción forrajera (pastos)", 10, 100, 67, step = 1, post = " %"),
-              cita("2/3 pastos y 1/3 arbustos (Río Mayo, Chubut - Fernández et al. 1991)"),
               sliderInput("bal_use", "Factor de uso: fracción del forraje que se puede consumir", 10, 70, 40, step = 5, post = " %"),
               numericInput("bal_intake", "Consumo por guanaco (kg de materia seca por año, promedio de la población)", 500, min = 100, step = 25),
-              cita("1,2-2,1 kg de materia seca por día con pasto fresco (guanacos en corral - Fraser y Baker 1998)"),
               numericInput("bal_sheep", "Ovejas por hectárea en el área", 0, min = 0, step = 0.05),
-              cita("500 kg de materia seca por oveja por año (Santa Cruz - INTA)"),
               ayuda("Densidad a la que, en un año promedio, la población deja de crecer: con menos guanacos crece y con más decrece.")),
             uiOutput("K_info")
           ),
 
-          siguiente("ir_superv", "Supervivencia")
+          navega(sig = "superv")
         ),
 
         # ===================== 2. SUPERVIVENCIA =====================
-        tabPanel("2. Supervivencia", value = "superv",
+        tabPanel("2. Supervivencia", value = "superv", class = "paso-entrada",
           br(),
           intro("La supervivencia anual combina todas estas causas de muerte: cada una suma su riesgo y, juntas, ",
                 "dan la fracción de animales que llega viva al año siguiente.", ver = "Supervivencia y Pumas"),
           bloque("2.1", "Mortalidad de fondo", pregunta = "¿qué fracción sobrevive a la enfermedad, el hambre y la vejez?",
-            sliderInput("s_calf_bg_mean", "Chulengos (primer año) (S₀)", 0.3, 0.99, d$s_calf_bg$mean, step = 0.01),
-            sliderInput("s_yearling_bg_mean", "Añales (segundo año)", 0.5, 0.99, d$s_yearling_bg$mean, step = 0.01),
-            sliderInput("s_adult_bg_mean", HTML("Adultos (2 años o más) (1 − x<sub>F</sub>)"), 0.6, 0.995, d$s_adult_bg$mean, step = 0.005),
+            sliderInput("s_calf_bg_mean", "Chulengos (1er año) (S₀)", 0.3, 0.99, d$s_calf_bg$mean, step = 0.01),
+            sliderInput("s_yearling_bg_mean", "Añales (2do año)", 0.5, 0.99, d$s_yearling_bg$mean, step = 0.01),
+            sliderInput("s_adult_bg_mean", HTML("Adultos (desde el 3er año) (1 − x<sub>b</sub>)"), 0.6, 0.995, d$s_adult_bg$mean, step = 0.005),
             checkboxInput("male_same", "Los machos adultos sobreviven igual que las hembras", TRUE),
             conditionalPanel("!input.male_same",
-              sliderInput("s_adult_male_bg_mean", HTML("Machos adultos (1 − x<sub>F</sub>)"), 0.6, 0.995, d$s_adult_bg$mean, step = 0.005),
-              cita("Sin diferencia entre sexos (Tierra del Fuego - Zubillaga et al. 2018)"))
+              sliderInput("s_adult_male_bg_mean", HTML("Machos adultos (1 − x<sub>b</sub>)"), 0.6, 0.995, d$s_adult_bg$mean, step = 0.005))
           ),
-          bloque("2.2", "Depredación por pumas", pregunta = "¿cuántos guanacos matan?",
+          bloque("2.2", "Mortalidad en alambrados",
+            sliderInput("fence_juv_pct", "Chulengos y añales (por año)", 0, 15,
+                        100 * d$fence_juv$mean, step = 0.1, post = " %"),
+            sliderInput("fence_adult_pct", HTML("Adultos, por año (parte de x<sub>A</sub>)"), 0, 5,
+                        100 * d$fence_adult$mean, step = 0.05, post = " %")
+          ),
+
+          bloque("2.3", "Mortalidad en rutas (atropellados)",
+            sliderInput("road_pct", HTML("Todas las edades, por año (en adultos, parte de x<sub>A</sub>)"), 0, 5, 100 * d$road$mean, step = 0.1, post = " %")
+          ),
+
+          bloque("2.4", "Caza furtiva",
+            sliderInput("poach_pct", HTML("Añales y adultos, por año (en adultos, parte de x<sub>A</sub>)"), 0, 10, 100 * d$poach$mean, step = 0.1, post = " %")
+          ),
+          bloque("2.5", "Depredación por pumas", pregunta = "¿cuántos guanacos matan?",
             subtitulo("a", "Densidad y tasa de caza"),
             sliderInput("puma_density", "Pumas por cada 100 km² (100 · P₀ / superficie)", 0, 15,
                         round(100 * d$pumas$mean / d$area_km2, 2), step = 0.05),
-            cita("3,4 por 100 km² (Torres del Paine - Elbroch y Wittmer 2012)"),
-            cita("13,2 por 100 km² (Monte León, con pingüinos como presa importante)"),
             sliderInput("kills_per_puma_mean", "Presas grandes que mata cada puma por año", 10, 120, d$kills_per_puma$mean, step = 1),
             sliderInput("prop_guanaco_mean", "Fracción de guanacos entre las presas", 0, 1, d$prop_guanaco$mean, step = 0.05),
             ayuda("Presas por año × fracción de guanacos = g(N₀): guanacos que caza un puma por año al inicio."),
@@ -259,32 +341,15 @@ ui <- fluidPage(
             sliderInput("diet_guanaco_pct", "Guanaco (% de la biomasa consumida) (1 − α)", 0, 100,
                         100 * d$puma_diet[["guanaco"]], step = 5, post = " %"),
             sliderInput("diet_sheep_pct", "Oveja (% de la biomasa consumida)", 0, 100, 100 * d$puma_diet[["sheep"]], step = 5, post = " %"),
-            cita("60-74 % presas nativas (sur de Santa Cruz - Zanón Martínez et al. 2012)"),
             subtitulo("c", "Respuesta funcional y numérica", "¿qué pasa si el número de guanacos baja?"),
             plotOutput("puma_plot", height = "240px"),
             div(style = "margin-top: 8px;", uiOutput("puma_resp_info"))
           ),
-
-          bloque("2.3", "Mortalidad en alambrados",
-            sliderInput("fence_juv_pct", "Chulengos y añales (por año)", 0, 15,
-                        100 * d$fence_juv$mean, step = 0.1, post = " %"),
-            sliderInput("fence_adult_pct", HTML("Adultos, por año (parte de x<sub>A</sub>)"), 0, 5,
-                        100 * d$fence_adult$mean, step = 0.05, post = " %"),
-            cita("5,5 % chulengos y añales; 0,84 % adultos (campo ovino, Río Negro - Rey et al. 2012)")
-          ),
-
-          bloque("2.4", "Mortalidad en rutas (atropellados)",
-            sliderInput("road_pct", HTML("Todas las edades, por año (en adultos, parte de x<sub>A</sub>)"), 0, 5, 100 * d$road$mean, step = 0.1, post = " %")
-          ),
-
-          bloque("2.5", "Caza furtiva",
-            sliderInput("poach_pct", HTML("Añales y adultos, por año (en adultos, parte de x<sub>A</sub>)"), 0, 10, 100 * d$poach$mean, step = 0.1, post = " %")
-          ),
-          siguiente("ir_repro", "Reproducción")
+          navega("pob", "repro")
         ),
 
         # ===================== 3. REPRODUCCIÓN =====================
-        tabPanel("3. Reproducción", value = "repro",
+        tabPanel("3. Reproducción", value = "repro", class = "paso-entrada una-col",
           br(),
           intro("Cada hembra de tres años o más puede tener un chulengo por año. Cuántos nacen depende de la densidad, que frena la ",
                 "fecundidad, del clima de ese año y de que queden machos suficientes para servir a las hembras.", ver = "Reproducción"),
@@ -293,18 +358,17 @@ ui <- fluidPage(
             sliderInput("age_first_calf", "Edad de las hembras al primer chulengo (años)", 1, 5, d$age_first_calf, step = 1),
             sliderInput("females_per_male", "Máximo de hembras que puede servir un macho (H)", 2, 30, d$females_per_male, step = 1)
           ),
-          siguiente("ir_clima", "Clima")
+          navega("superv", "clima")
         ),
 
         # ===================== 4. CLIMA =====================
-        tabPanel("4. Clima", value = "clima",
+        tabPanel("4. Clima", value = "clima", class = "paso-entrada",
           br(),
           ayuda("Los años no son iguales: en uno bueno nacen y sobreviven más animales, y en uno malo, menos. Además, de vez en ",
                 "cuando llega un invierno extremo que mata muchos guanacos a la vez, sobre todo chulengos."),
           bloque("4.1", "Variabilidad ambiental", pregunta = "¿cuánto difieren los años buenos y malos?",
             sliderInput("env_scale", NULL, 0, 2, d$env_scale, step = 0.1),
-            ayuda("1 = variación entre años medida en Tierra del Fuego."),
-            cita("CV: fecundidad 33,5 %, chulengos 17,9 %, añales 8,7 %, adultos 6,8 % (Tierra del Fuego - Zubillaga et al. 2018)"),
+            ayuda("1 = variación entre años medida en Tierra del Fuego (ver Ecuaciones › Supervivencia y Reproducción)."),
             sliderInput("env_rho", "Tendencia a rachas de años parecidos", 0, 0.9, d$env_rho, step = 0.05)
           ),
           bloque("4.2", "Eventos climáticos extremos", pregunta = "¿cada cuánto hay inviernos o sequías extremas y qué tan graves son?",
@@ -315,20 +379,22 @@ ui <- fluidPage(
             sliderInput("cat_severity_mean", "En esos años, fracción de adultos que muere", 0, 0.9, d$cat_severity$mean, step = 0.05),
             sliderInput("cat_calf_mult", "Cuánto más vulnerables son los chulengos", 1, 3, d$cat_calf_mult, step = 0.1)
           ),
-          siguiente("ir_remocion", "Remoción")
+          navega("repro", "remocion")
         ),
 
         # ===================== 5. REMOCIÓN =====================
-        tabPanel("5. Remoción", value = "remocion",
+        tabPanel("5. Remoción", value = "remocion", class = "paso-entrada",
           br(),
           intro("Aquí se define la regla de manejo. Antes de cada remoción se cuenta la población, con error; a partir de ese conteo ",
                 "se fija el cupo, que se reparte entre las clases elegidas y se remueve en la temporada y de los grupos indicados.", ver = "Conteo"),
           bloque("5.1", "Estimación de la abundancia", pregunta = "¿cada cuánto y con qué precisión se estima la abundancia de guanacos?",
+            uiOutput("n0_info"),
             radioButtons("monitor_interval", "¿Cada cuánto se cuenta?",
               c("Todos los años" = 1, "Cada 2 años" = 2, "Cada 5 años" = 5), 1, inline = TRUE),
             radioButtons("prec_mode", "¿Qué informa el relevamiento sobre su precisión?",
-              c("Un intervalo de confianza del 95 %" = "ci", "Un coeficiente de variación (CV)" = "cv"), "ci", inline = TRUE),
+              c("Un intervalo de confianza" = "ci", "Un coeficiente de variación (CV)" = "cv"), "ci", inline = TRUE),
             conditionalPanel("input.prec_mode == 'ci'",
+              radioButtons("ci_level", "Nivel de confianza", c("80 %" = 80, "90 %" = 90, "95 %" = 95, "99 %" = 99), 95, inline = TRUE),
               fluidRow(
                 column(6, numericInput("ci_low", "Límite inferior", 6800, min = 0, step = 100)),
                 column(6, numericInput("ci_high", "Límite superior", 14800, min = 0, step = 100)))),
@@ -350,12 +416,17 @@ ui <- fluidPage(
               ayuda("En grupos de machos no hay hembras ni chulengos: si el cupo los incluye, esa parte queda sin remover."),
               mas("Más opciones de estructura social",
                 numericInput("harem_size", "Hembras adultas por grupo familiar (media)", d$harem_size, 2, 15, 0.5),
-                ayuda("Define cuántos machos tienen territorio."),
-                cita("5 (Chubut - Baldi et al. 2010)"),
-                cita("7 (Torres del Paine - Fritz 1985)")))
+                ayuda("Define cuántos machos tienen territorio (ver Ecuaciones › Reproducción).")))
           ),
 
-          bloque("5.3", "Composición de la remoción", pregunta = "¿qué animales se remueven?",
+          bloque("5.3", "Cupo", pregunta = "¿cuántos guanacos se removerán este año?",
+            numericInput("cupo_n", "Guanacos a remover este año (Q₁)", 400, min = 0, step = 50),
+            uiOutput("quota_info"),
+            ayuda("Los años siguientes se remueve la misma fracción de la población (cupo / población estimada hoy), aplicada a una ",
+                  "estimación prudente del conteo previo a la remoción: un número de guanacos que la población real supera con un 80 % ",
+                  "de probabilidad (percentil 20). Cuanto menos preciso el conteo, más baja la estimación prudente y menor el cupo.")
+          ),
+          bloque("5.4", "Composición de la remoción", pregunta = "¿qué animales se remueven?",
             checkboxGroupInput("eligible", NULL,
               setNames(names(class_labels), class_labels), names(d$sel)[d$sel > 0], inline = TRUE),
             conditionalPanel("input.eligible && input.eligible.indexOf('calf') > -1",
@@ -368,18 +439,11 @@ ui <- fluidPage(
               sliderInput("sel_am", "Parte del cupo: machos adultos", 0, 100, 100 * d$sel[["adult_male"]], step = 5, post = " %"))
           ),
 
-          bloque("5.4", "Cupo", pregunta = "¿cuántos guanacos se removerán este año?",
-            numericInput("cupo_n", "Guanacos a remover este año (Q₁)", 400, min = 0, step = 50),
-            uiOutput("quota_info"),
-            ayuda("Los años siguientes se remueve la misma fracción de la población (cupo / población estimada hoy), aplicada a una ",
-                  "estimación prudente del conteo previo a la remoción: un número de guanacos que la población real supera con un 80 % ",
-                  "de probabilidad (percentil 20). Cuanto menos preciso el conteo, más baja la estimación prudente y menor el cupo.")
-          ),
-          siguiente("ir_sim", "Simular")
+          navega("clima", "sim")
         ),
 
         # ===================== SIMULAR =====================
-        tabPanel("Simular", value = "sim",
+        tabPanel("Simular", value = "sim", class = "paso-entrada una-col",
           br(),
           ayuda("La simulación recorre muchos futuros posibles, cada uno con sus propias tasas y su propia secuencia de años. ",
                 "Cada futuro se corre dos veces, con y sin remoción, así que la diferencia entre ambos se debe solo a la remoción."),
@@ -388,29 +452,27 @@ ui <- fluidPage(
             sliderInput("n_sims", "Número de simulaciones", 50, 1000, 200, step = 50),
             numericInput("seed", "Semilla aleatoria", 1)
           ),
-          actionButton("reset_defaults", "Restablecer los valores por defecto", icon = icon("rotate-left"), width = "100%")
+          helpText("Para correr la simulación, tocá «Simular» en la columna de la derecha."),
+          actionButton("reset_defaults", "Restablecer los valores por defecto", icon = icon("rotate-left"), width = "100%"),
+          navega("remocion", "res")
         )
-      ),
-      hr(),
-      actionButton("run", "Simular", class = "btn-primary btn-lg", width = "100%"),
-    ),
-
-    # ===================== SALIDAS =====================
-    mainPanel(width = 8,
-      tabsetPanel(id = "salida",
+,
 
         # --- Resultados ---
         tabPanel("Resultados", value = "res",
           br(),
           helpText("Aquí se comparan los futuros con y sin remoción: cuántas veces la población cae por debajo del umbral de la ",
                    "trampa del puma y cuánto más chica termina por efecto de la remoción."),
+          conditionalPanel("input.run == 0", div(class = "vacio", tags$b("Todavía no hay resultados. "),
+            "Revisá los pasos 1 a 5 y tocá «Simular» en la columna de la derecha.")),
+          conditionalPanel("input.run > 0",
           fluidRow(
             column(7, textInput("scn_name", NULL, placeholder = "Nombre del escenario (opcional)")),
             column(5, actionButton("scn_save", "Guardar escenario", icon = icon("bookmark"), width = "100%"))),
           uiOutput("headline"),
           plotOutput("traj", height = "360px"),
           uiOutput("survey_head"),
-          tableOutput("survey_table")
+          tableOutput("survey_table"))
         ),
         # --- Ecuaciones: curvas didácticas de cada proceso ---
         tabPanel("Ecuaciones", value = "hw",
@@ -423,27 +485,31 @@ ui <- fluidPage(
               paste("A lo largo del año, cada guanaco está expuesto a varias causas de muerte que actúan a la vez: las de fondo",
                     "(enfermedad, hambre, vejez) y las agregadas (pumas, alambrados, rutas, caza). Cada causa elimina una",
                     "pequeña fracción de los que siguen vivos. La probabilidad de llegar vivo al año siguiente depende de la presión",
-                    "total de todas las causas y cae de forma exponencial a medida que esa presión aumenta. La regla es la misma para",
+                    "total de todas las causas (riesgos competitivos; Heisey y Patterson 2006) y cae de forma exponencial a medida que esa presión aumenta. La regla es la misma para",
                     "machos y hembras. Año tras año, la supervivencia anual define cuántos años vive cada animal y, en las hembras,",
                     "cuántos chulengos puede tener a lo largo de su vida."),
-              "h<sub>i</sub> = −ln(1 − x<sub>i</sub>), i = F, A;<br>S<sub>a</sub> = e<sup>−(h<sub>F</sub> + h<sub>A</sub>)</sup> = (1 − x<sub>F</sub>)(1 − x<sub>A</sub>), a &lt; 13;<br>S<sub>a</sub> = 0,8 · (1 − x<sub>F</sub>)(1 − x<sub>A</sub>), a ≥ 13;<br>l<sub>a</sub> = S<sub>3</sub> · S<sub>4</sub> · … · S<sub>a − 1</sub>",
-              c("h<sub>F</sub>, h<sub>A</sub>: presión anual (tasa instantánea acumulada en el año) de la mortalidad de fondo (F) y agregada (A)",
-                "x<sub>F</sub>, x<sub>A</sub>: fracción anual de adultos que mataría cada una si actuara sola",
+              "h<sub>i</sub> = −ln(1 − x<sub>i</sub>), i = b, A;<br>S<sub>a</sub> = e<sup>−(h<sub>b</sub> + h<sub>A</sub>)</sup> = (1 − x<sub>b</sub>)(1 − x<sub>A</sub>), a &lt; 13;<br>S<sub>a</sub> = 0,8 · (1 − x<sub>b</sub>)(1 − x<sub>A</sub>), a ≥ 13;<br>l<sub>a</sub> = S<sub>3</sub> · S<sub>4</sub> · … · S<sub>a − 1</sub>",
+              c("h<sub>b</sub>, h<sub>A</sub>: presión anual (tasa instantánea acumulada en el año) de la mortalidad de fondo o base (b) y agregada (A)",
+                "x<sub>b</sub>, x<sub>A</sub>: fracción anual de adultos que mataría cada una si actuara sola",
                 "S<sub>a</sub>: supervivencia anual a la edad a",
                 "a: edad, en años",
                 "0,8: factor de vejez (supervivencia −20 %)",
                 "l<sub>a</sub>: probabilidad de que una hembra de 3 años llegue viva a la edad a"),
               div(class = "hw-ctl", fluidRow(
-                column(6, sliderInput("eq_xbg", HTML("Mortalidad de fondo de los adultos, por año (x<sub>F</sub>)"), 0, 20, 4.5, step = 0.5, post = " %")),
+                column(6, sliderInput("eq_xbg", HTML("Mortalidad de fondo de los adultos, por año (x<sub>b</sub>)"), 0, 20, 4.5, step = 0.5, post = " %")),
                 column(6, sliderInput("eq_xadd", HTML("Mortalidad agregada: pumas, alambrados, rutas, caza, por año (x<sub>A</sub>)"), 0, 20, 4, step = 0.5, post = " %")))),
               plotOutput("eq_surv_life", height = "320px"),
-              "eq_surv_info")),
+              "eq_surv_info",
+              refs = c("Supervivencia de adultos sin diferencia entre sexos (Tierra del Fuego - Zubillaga et al. 2018)",
+                       "Alambrados: 5,5 % de chulengos y añales y 0,84 % de adultos por año (campo ovino, Río Negro - Rey et al. 2012)",
+                       "Variación entre años (CV): chulengos 17,9 %, añales 8,7 %, adultos 6,8 % (Tierra del Fuego - Zubillaga et al. 2018)"))),
             tabPanel("Reproducción", eq_layout(
               "Reproducción: hembras, machos y azar",
               paste("Las hembras paren desde los 3 años, como máximo un chulengo por año, en noviembre-diciembre. Que una hembra",
                     "tenga un chulengo vivo en el otoño depende de que quede preñada y de que la cría sobreviva sus primeros meses (f).",
                     "El sistema es polígino: un macho territorial sirve a varias hembras, de modo que los machos solo limitan la",
-                    "reproducción cuando quedan muy pocos. Aun con las mismas tasas, el número de chulengos varía de un año a otro por azar."),
+                    "reproducción cuando quedan muy pocos (Lindström y Kokko 1998). Aun con las mismas tasas, el número de chulengos varía de un año a otro por azar",
+                    "(estocasticidad demográfica; Lande et al. 2003)."),
               "ρ = min(1, H · N<sub>m</sub> / N<sub>f</sub>);<br>C ~ Binomial( N<sub>f</sub> , f<sup>(1)</sup> · ρ )",
               c("ρ: fracción de hembras servidas",
                 "H: número máximo de hembras que puede servir un macho",
@@ -457,12 +523,16 @@ ui <- fluidPage(
               fluidRow(column(6, plotOutput("eq_rep_males", height = "300px")),
                        column(6, plotOutput("eq_rep_binom", height = "300px"))),
               "eq_rep_info",
-              nota = "(1) En la simulación, f cambia cada año con el clima y la densidad: f<sub>t</sub> = min(1, f · E<sub>t</sub> · ψ(N)), con E<sub>t</sub>: efecto del clima del año t (ver Densodependencia)")),
+              nota = "(1) En la simulación, f cambia cada año con el clima y la densidad: f<sub>t</sub> = min(1, f · E<sub>t</sub> · ψ(N)), con E<sub>t</sub>: efecto del clima del año t (ver Densodependencia)",
+              refs = c("Variación entre años (CV) de la fecundidad: 33,5 % (Tierra del Fuego - Zubillaga et al. 2018)",
+                       "Hembras adultas por grupo familiar: ≈ 5; los grupos tienen en promedio 6 guanacos de más de un año, incluido el macho (Chubut - Marino y Baldi 2014)",
+                       "Hembras adultas por grupo familiar: 7 (Torres del Paine - Fritz 1985)"))),
             tabPanel("Densodependencia", eq_layout(
               "Densodependencia: el forraje como freno",
               paste("Cuando aumenta la densidad, cada guanaco dispone de menos forraje. Las hembras en peor condición crían menos",
-                    "chulengos y los chulengos sobreviven menos su primer invierno; los adultos casi no se ven afectados. El freno ψ(N)",
-                    "resume ese efecto: vale 1 con pocos guanacos y baja a medida que N aumenta, más o menos bruscamente según θ."),
+                    "chulengos y los chulengos sobreviven menos su primer invierno; los adultos casi no se ven afectados (Gaillard et al. 1998;",
+                    "Eberhardt 2002). El freno ψ(N) resume ese efecto: vale 1 con pocos guanacos y baja a medida que N aumenta, más o menos",
+                    "bruscamente según θ (Maynard Smith y Slatkin 1973); en grandes mamíferos suele actuar cerca de K (Fowler 1981)."),
               "ψ(N) = 1 / (1 + (N / K<sub>½</sub>)<sup>θ</sup>);<br>f(N) = f · ψ(N);<br>S<sub>0</sub>(N) = S<sub>0</sub> · ψ(N);<br>λ(K) = 1",
               c("ψ(N): freno por densidad, entre 0 y 1",
                 "N: número de guanacos",
@@ -477,13 +547,20 @@ ui <- fluidPage(
                 column(6, sliderInput("eq_N", "Número de guanacos (N)", 0, 60000, 6000, step = 500, sep = ".")))),
               fluidRow(column(6, plotOutput("eq_dd_d", height = "300px")),
                        column(6, plotOutput("eq_dd_rates", height = "300px"))),
-              "eq_dd_info")),
+              "eq_dd_info",
+              refs = c("K ≈ 23 guanacos por km² (Estancia Cameron, Tierra del Fuego - Zubillaga et al. 2018)",
+                       "Balance forrajero, producción primaria: ~60 g/m²/año, 21-75 entre años (Río Mayo, Chubut - Jobbágy y Sala 2000)",
+                       "Producción primaria: 15-200 g/m²/año en coironales (Magallanes - Covacevich 2001)",
+                       "Producción primaria: 610-1060 g/m²/año en mallines (noroeste de Patagonia - Irisarri et al. 2012)",
+                       "Fracción forrajera: 2/3 pastos y 1/3 arbustos (Río Mayo, Chubut - Fernández et al. 1991)",
+                       "Consumo por guanaco: 1,2-2,1 kg de materia seca por día con pasto fresco (guanacos en corral - Fraser y Baker 1998)",
+                       "Consumo por oveja: 500 kg de materia seca por año, un equivalente ovino patagónico (Santa Cruz - Vargas y Andrade 2015)"))),
             tabPanel("Pumas", eq_layout(
               "Pumas: respuesta funcional y numérica",
               paste("Los pumas cazan guanacos, ovejas y otras especies presas silvestres. Cuando los guanacos escasean, cada puma los encuentra menos",
-                    "y caza menos (respuesta funcional de tipo II, de Holling: crece con los guanacos pero se satura, porque cada caza lleva tiempo). El número de pumas depende del alimento total disponible: cuando los guanacos",
+                    "y caza menos (respuesta funcional de tipo II; Holling 1959: crece con los guanacos pero se satura, porque cada caza lleva tiempo). El número de pumas depende del alimento total disponible: cuando los guanacos",
                     "disminuyen, las ovejas y las otras presas siguen alimentando a los pumas (los subsidian), así que los pumas",
-                    "disminuyen menos y más tarde que los guanacos (respuesta numérica). En el modelo, el aporte de esas otras presas",
+                    "disminuyen menos y más tarde que los guanacos (respuesta numérica; Leslie 1948). En el modelo, el aporte de esas otras presas",
                     "se supone constante."),
               paste0("g(N) = g(N<sub>0</sub>) · [N / (N<sub>½</sub> + N)] / [N<sub>0</sub> / (N<sub>½</sub> + N<sub>0</sub>)];<br>",
                      "P* = P<sub>0</sub> (α + (1 − α) N/N<sub>0</sub>);<br>",
@@ -498,7 +575,7 @@ ui <- fluidPage(
                 "P<sub>0</sub>: número de pumas al inicio",
                 "α: fracción de la dieta del puma que no son guanacos",
                 "P<sub>t</sub>: número de pumas en el año t",
-                "r: tasa intrínseca de crecimiento anual de los pumas (modelo de Ricker)",
+                "r: tasa intrínseca de crecimiento anual de los pumas (modelo de Ricker 1954)",
                 "h<sub>P</sub>: presión anual de los pumas sobre cada guanaco (parte de h<sub>A</sub>)"),
               tagList(
                 div(class = "hw-ctl", fluidRow(
@@ -508,13 +585,16 @@ ui <- fluidPage(
                 fluidRow(column(6, plotOutput("eq_puma_func", height = "280px")),
                          column(6, plotOutput("eq_puma_num", height = "280px")))),
               plotOutput("eq_puma_time", height = "260px"),
-              "eq_puma_info")),
+              "eq_puma_info",
+              refs = c("Densidad: 3,4 pumas por 100 km² (Torres del Paine - Elbroch y Wittmer 2012)",
+                       "Densidad: 13,2 pumas por 100 km² (Monte León, con pingüinos como presa importante - Serota et al. 2025)",
+                       "Dieta: 60-74 % de presas nativas (sur de Santa Cruz - Zanón Martínez et al. 2012)"))),
             tabPanel("Conteo", eq_layout(
               "Conteo: de la estimación a la estimación prudente",
-              paste("La abundancia se estima con relevamientos (e.g., transectas con muestreo de distancias), que tienen error:",
+              paste("La abundancia se estima con relevamientos (e.g., transectas con muestreo de distancias; Buckland et al. 2001), que tienen error:",
                     "la población real puede estar por encima o por debajo de la estimación. El error se resume en el",
                     "coeficiente de variación (CV). Desde el segundo año, el cupo se aplica sobre una estimación prudente, un valor bajo",
-                    "dentro del rango plausible, que la población real supera con alta probabilidad."),
+                    "dentro del rango plausible, que la población real supera con alta probabilidad (principio precautorio; Ludwig et al. 1993)."),
               "N̂ = N · e<sup>η</sup>, η ~ Normal(−σ²/2, σ²), σ² = ln(1 + CV²);<br>N<sub>p</sub> = N̂ · e<sup>z<sub>p</sub> σ</sup>;<br>Q<sub>t</sub> = (Q<sub>1</sub> / N<sub>0</sub>) · N<sub>p</sub>",
               c("N̂: número estimado de guanacos",
                 "N: número real de guanacos",
@@ -590,9 +670,106 @@ ui <- fluidPage(
           h4("Cumplimiento del cupo por clase (media por año)"),
           helpText("Si una clase no tiene animales suficientes, la parte del cupo asignada a ella no se reasigna."),
           tableOutput("by_class")
+        ),
+        # --- Referencias: literatura que sustenta el modelo ---
+        tabPanel("Referencias", value = "refs",
+          br(),
+          helpText("Literatura que sustenta la estructura del modelo (teoría y métodos) y los valores de sus parámetros (datos ",
+                   "empíricos). Debajo de cada referencia se indica dónde se usa en la aplicación."),
+          h4("Guanaco: demografía, comportamiento y manejo"),
+          ref_item("Franklin, W. L. y Fritz, M. A. 1991. Sustained harvesting of the Patagonia guanaco: is it possible or too late? Pp. 317–336 en J. G. Robinson y K. H. Redford (eds.), <i>Neotropical wildlife use and conservation</i>. University of Chicago Press, Chicago.",
+                   "marco general del uso sostenido de guanacos (5. Remoción)."),
+          ref_item("Fritz, M. A. 1985. <i>Population dynamics and preliminary estimates of the harvestability of the Patagonian guanaco</i>. Tesis de maestría, Iowa State University, Ames.",
+                   "Ecuaciones › Reproducción (hembras por grupo familiar, H)."),
+          ref_item("Marino, A. y Baldi, R. 2014. Ecological correlates of group-size variation in a resource-defense ungulate, the sedentary guanaco. <i>PLoS ONE</i> 9: e89060.",
+                   "Ecuaciones › Reproducción (hembras por grupo familiar, H).", "https://doi.org/10.1371/journal.pone.0089060"),
+          ref_item("Marino, A., Pascual, M. y Baldi, R. 2014. Ecological drivers of guanaco recruitment: variable carrying capacity and density dependence. <i>Oecologia</i> 175: 1189–1200.",
+                   "4. Clima y Ecuaciones › Densodependencia (la capacidad de carga varía con el clima).", "https://doi.org/10.1007/s00442-014-2965-z"),
+          ref_item("Rey, A., Novaro, A. J. y Guichón, M. L. 2012. Guanaco (<i>Lama guanicoe</i>) mortality by entanglement in wire fences. <i>Journal for Nature Conservation</i> 20: 280–283.",
+                   "2.2 Alambrados y Ecuaciones › Supervivencia.", "http://hdl.handle.net/11336/76527"),
+          ref_item("Zubillaga, M., Skewes, O., Soto, N., Rabinovich, J. E. y Colchero, F. 2014. Bayesian inference on the effect of density dependence and weather on a guanaco population from Chile. <i>PLoS ONE</i> 9: e115307.",
+                   "Ecuaciones › Densodependencia (regulación por densidad).", "https://doi.org/10.1371/journal.pone.0115307"),
+          ref_item("Zubillaga, M., Skewes, O., Soto, N. y Rabinovich, J. E. 2018. How density-dependence and climate affect guanaco population dynamics. <i>Ecological Modelling</i> 385: 189–196.",
+                   "2. Supervivencia, 3. Reproducción, 4. Clima y Ecuaciones › Supervivencia, Reproducción y Densodependencia (tasas, variación entre años y K).", "https://doi.org/10.1016/j.ecolmodel.2018.07.010"),
+          h4("Puma"),
+          ref_item("Elbroch, L. M. y Wittmer, H. U. 2012. Puma spatial ecology in open habitats with aggregate prey. <i>Mammalian Biology</i> 77: 377–384.",
+                   "2.5 Depredación por pumas y Ecuaciones › Pumas (densidad).", "https://doi.org/10.1016/j.mambio.2012.02.010"),
+          ref_item("Serota, M. W., Connor, T., Xu, W., Alarcón, P. A. E., Donadio, E. y Middleton, A. D. 2025. A marine subsidy reshapes the ecology of a large terrestrial carnivore. <i>Proceedings of the Royal Society B</i> 292: 20252172.",
+                   "2.5 Depredación por pumas y Ecuaciones › Pumas (densidad en Monte León).", "https://doi.org/10.1098/rspb.2025.2172"),
+          ref_item("Zanón Martínez, J. I., Travaini, A., Zapata, S., Procopio, D. y Santillán, M. Á. 2012. The ecological role of native and introduced species in the diet of the puma <i>Puma concolor</i> in southern Patagonia. <i>Oryx</i> 46: 106–111.",
+                   "2.5 Depredación por pumas y Ecuaciones › Pumas (dieta, α).", "http://hdl.handle.net/11336/81623"),
+          h4("Forraje y capacidad de carga"),
+          ref_item("Covacevich, N. 2001. <i>Guía de manejo de coironales: bases para el planeamiento de la estancia</i>. INIA Kampenaike, Punta Arenas. No consultada directamente: el rango de producción se toma de las citas en trabajos posteriores del INIA.",
+                   "1. La población (balance forrajero) y Ecuaciones › Densodependencia."),
+          ref_item("Fernández-A., R. J., Sala, O. E. y Golluscio, R. A. 1991. Woody and herbaceous aboveground production of a Patagonian steppe. <i>Journal of Range Management</i> 44: 434–437.",
+                   "1. La población (balance forrajero) y Ecuaciones › Densodependencia."),
+          ref_item("Fraser, M. D. y Baker, D. H. 1998. A comparison of voluntary intake and in vivo digestion in guanacos (<i>Lama guanicoe</i>) and sheep given fresh grass. <i>Animal Science</i> 67: 567–572.",
+                   "1. La población (balance forrajero) y Ecuaciones › Densodependencia."),
+          ref_item("Irisarri, J. G. N., Oesterheld, M., Paruelo, J. M. y Texeira, M. A. 2012. Patterns and controls of above-ground net primary production in meadows of Patagonia. A remote sensing approach. <i>Journal of Vegetation Science</i> 23: 114–126.",
+                   "1. La población (balance forrajero) y Ecuaciones › Densodependencia."),
+          ref_item("Jobbágy, E. G. y Sala, O. E. 2000. Controls of grass and shrub aboveground production in the Patagonian steppe. <i>Ecological Applications</i> 10: 541–549.",
+                   "1. La población (balance forrajero) y Ecuaciones › Densodependencia."),
+          ref_item("Vargas, P. y Andrade, M. 2015. <i>Informe del chequeo de pastizales del campo experimental Potrok Aike año 2015 y análisis comparativo del período 2010–2015</i>. INTA EEA Santa Cruz.",
+                   "1. La población (consumo por oveja) y Ecuaciones › Densodependencia."),
+          h4("Teoría: dinámica de poblaciones estructuradas"),
+          ref_item("Caswell, H. 2001. <i>Matrix population models: construction, analysis, and interpretation</i>. 2.ª ed. Sinauer, Sunderland.",
+                   "estructura por edad y sexo, censo de otoño y orden de los eventos del año."),
+          ref_item("Caswell, H. y Weeks, D. E. 1986. Two-sex models: chaos, extinction, and other dynamic consequences of sex. <i>American Naturalist</i> 128: 707–735.",
+                   "Ecuaciones › Reproducción (fracción de hembras servidas, ρ)."),
+          ref_item("Eberhardt, L. L. 2002. A paradigm for population analysis of long-lived vertebrates. <i>Ecology</i> 83: 2841–2854.",
+                   "Ecuaciones › Densodependencia (la densidad actúa sobre S<sub>0</sub> y f)."),
+          ref_item("Fowler, C. W. 1981. Density dependence as related to life history strategy. <i>Ecology</i> 62: 602–610.",
+                   "Ecuaciones › Densodependencia (freno no lineal, θ)."),
+          ref_item("Gaillard, J.-M., Festa-Bianchet, M. y Yoccoz, N. G. 1998. Population dynamics of large herbivores: variable recruitment with constant adult survival. <i>Trends in Ecology &amp; Evolution</i> 13: 58–63.",
+                   "Ecuaciones › Densodependencia y 4. Clima (el reclutamiento varía más que la supervivencia adulta)."),
+          ref_item("Gaillard, J.-M., Festa-Bianchet, M., Yoccoz, N. G., Loison, A. y Toïgo, C. 2000. Temporal variation in fitness components and population dynamics of large herbivores. <i>Annual Review of Ecology and Systematics</i> 31: 367–393.",
+                   "4. Clima (variación entre años de las tasas por clase de edad)."),
+          ref_item("Heisey, D. M. y Patterson, B. R. 2006. A review of methods to estimate cause-specific mortality in presence of competing risks. <i>Journal of Wildlife Management</i> 70: 1544–1555.",
+                   "Ecuaciones › Supervivencia (presiones de mortalidad h que se suman)."),
+          ref_item("Lande, R., Engen, S. y Sæther, B.-E. 2003. <i>Stochastic population dynamics in ecology and conservation</i>. Oxford University Press, Oxford.",
+                   "estocasticidad demográfica y ambiental (Ecuaciones › Reproducción; 4. Clima)."),
+          ref_item("Lindström, J. y Kokko, H. 1998. Sexual reproduction and population dynamics: the role of polygyny and demographic sex differences. <i>Proceedings of the Royal Society B</i> 265: 483–488.",
+                   "Ecuaciones › Reproducción (sistema polígino, H y ρ)."),
+          ref_item("Loison, A., Festa-Bianchet, M., Gaillard, J.-M., Jorgenson, J. T. y Jullien, J.-M. 1999. Age-specific survival in five populations of ungulates: evidence of senescence. <i>Ecology</i> 80: 2539–2554.",
+                   "Ecuaciones › Supervivencia (senescencia desde los 13 años)."),
+          ref_item("Maynard Smith, J. y Slatkin, M. 1973. The stability of predator-prey systems. <i>Ecology</i> 54: 384–391.",
+                   "Ecuaciones › Densodependencia (forma del freno, ψ(N))."),
+          ref_item("Morris, W. F. y Doak, D. F. 2002. <i>Quantitative conservation biology: theory and practice of population viability analysis</i>. Sinauer, Sunderland.",
+                   "Resultados (riesgo de colapso estimado con futuros simulados)."),
+          h4("Teoría: depredación"),
+          ref_item("Holling, C. S. 1959. Some characteristics of simple types of predation and parasitism. <i>Canadian Entomologist</i> 91: 385–398.",
+                   "Ecuaciones › Pumas (respuesta funcional de tipo II, g(N))."),
+          ref_item("Leslie, P. H. 1948. Some further notes on the use of matrices in population mathematics. <i>Biometrika</i> 35: 213–245.",
+                   "Ecuaciones › Pumas (pumas que sostienen las presas, P*)."),
+          ref_item("Messier, F. 1994. Ungulate population models with predation: a case study with the North American moose. <i>Ecology</i> 75: 478–488.",
+                   "Resultados y Sensibilidad (umbral de la trampa del puma)."),
+          ref_item("Ricker, W. E. 1954. Stock and recruitment. <i>Journal of the Fisheries Research Board of Canada</i> 11: 559–623.",
+                   "Ecuaciones › Pumas (ajuste del número de pumas, r)."),
+          ref_item("Sinclair, A. R. E., Pech, R. P., Dickman, C. R., Hik, D., Mahon, P. y Newsome, A. E. 1998. Predicting effects of predation on conservation of endangered prey. <i>Conservation Biology</i> 12: 564–575.",
+                   "Resultados y Sensibilidad (umbral de la trampa del puma).", "https://doi.org/10.1111/j.1523-1739.1998.97030.x"),
+          h4("Métodos: conteos, manejo bajo incertidumbre y sensibilidad"),
+          ref_item("Buckland, S. T., Anderson, D. R., Burnham, K. P., Laake, J. L., Borchers, D. L. y Thomas, L. 2001. <i>Introduction to distance sampling: estimating abundance of biological populations</i>. Oxford University Press, Oxford.",
+                   "5.1 Estimación de la abundancia y Ecuaciones › Conteo (error log-normal, CV e intervalo de confianza)."),
+          ref_item("Ludwig, D., Hilborn, R. y Walters, C. 1993. Uncertainty, resource exploitation, and conservation: lessons from history. <i>Science</i> 260: 17, 36.",
+                   "Ecuaciones › Conteo (estimación prudente)."),
+          ref_item("Marino, S., Hogue, I. B., Ray, C. J. y Kirschner, D. E. 2008. A methodology for performing global uncertainty and sensitivity analysis in systems biology. <i>Journal of Theoretical Biology</i> 254: 178–196.",
+                   "Sensibilidad (correlación parcial de rangos, PRCC)."),
+          ref_item("McKay, M. D., Beckman, R. J. y Conover, W. J. 1979. A comparison of three methods for selecting values of input variables in the analysis of output from a computer code. <i>Technometrics</i> 21: 239–245.",
+                   "Sensibilidad (muestreo por hipercubo latino)."),
+          ref_item("Milner-Gulland, E. J. y Akçakaya, H. R. 2001. Sustainability indices for exploited populations. <i>Trends in Ecology &amp; Evolution</i> 16: 686–692.",
+                   "5. Remoción y Resultados (evaluar el cupo con incertidumbre)."),
+          h4("Software"),
+          ref_item("Chang, W., Cheng, J., Allaire, J. J., Sievert, C., Schloerke, B., Xie, Y., Allen, J., McPherson, J., Dipert, A. y Borges, B. 2023. <i>shiny: web application framework for R</i>. Paquete de R, versión 1.8.0.",
+                   "toda la aplicación.", "https://CRAN.R-project.org/package=shiny"),
+          ref_item("R Core Team. 2024. <i>R: a language and environment for statistical computing</i>. R Foundation for Statistical Computing, Viena.",
+                   "modelo, simulaciones y análisis de sensibilidad.", "https://www.R-project.org/")
         )
       )
-    )
+    ),
+    # Resumen del escenario y botón Simular (visible en los pasos y en Resultados)
+    div(class = "col-resumen",
+      div(class = "resumen", h4("Tu escenario"), uiOutput("resumen"),
+          actionButton("run", "Simular", icon = icon("play"), class = "btn-primary btn-lg", width = "100%")))
   )
 )
 
@@ -605,12 +782,11 @@ server <- function(input, output, session) {
   fx   <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
 
   # ===================== Navegación y valores por defecto =====================
-  observeEvent(input$ir_superv,  updateTabsetPanel(session, "paso", "superv"))
-  observeEvent(input$ir_repro,   updateTabsetPanel(session, "paso", "repro"))
-  observeEvent(input$ir_clima,   updateTabsetPanel(session, "paso", "clima"))
-  observeEvent(input$ir_remocion, updateTabsetPanel(session, "paso", "remocion"))
-  observeEvent(input$ir_sim,     updateTabsetPanel(session, "paso", "sim"))
-  observeEvent(input$run, updateTabsetPanel(session, "salida", "res"), priority = 10)
+  # Navegación: barra de pasos, menú Más y botones Anterior / Siguiente
+  observeEvent(input$ir, updateTabsetPanel(session, "pagina", input$ir))
+  observeEvent(input$pagina, session$sendCustomMessage("pagina",
+    list(pagina = input$pagina, resumen = input$pagina %in% con_resumen)))
+  observeEvent(input$run, updateTabsetPanel(session, "pagina", "res"), priority = 10)
 
   # Se guardan los valores iniciales de todos los controles (salvo botones y
   # pestañas); el botón de SIMULAR los restablece, previa confirmación.
@@ -618,7 +794,7 @@ server <- function(input, output, session) {
   session$onFlushed(function() {
     v <- isolate(reactiveValuesToList(input))
     skip <- vapply(v, inherits, logical(1), "shinyActionButtonValue")
-    defaults_inp <<- v[!skip & !startsWith(names(v), ".") & !names(v) %in% c("paso", "salida")]
+    defaults_inp <<- v[!skip & !startsWith(names(v), ".") & !names(v) %in% c("pagina", "ir")]
   }, once = TRUE)
   observeEvent(input$reset_defaults, {
     showModal(modalDialog(title = "Restablecer los valores por defecto",
@@ -767,26 +943,36 @@ server <- function(input, output, session) {
     updateSliderInput(session, "cat_prob_mean", value = bad_years_p[[input$bad_years]]), ignoreInit = TRUE)
 
   # ===================== 5. Remoción =====================
-  # 5.1 CV del conteo: dado, o a partir del intervalo de confianza del 95 %
-  # (lognormal: σ = (ln U - ln L) / (2 x 1,96); CV = sqrt(exp(σ²) - 1))
+  # 5.1 La estimación es la abundancia ingresada en 1.1; aquí solo su precisión
+  output$n0_info <- renderUI({
+    req(input$N0)
+    fuera <- input$prec_mode == "ci" && isTruthy(input$ci_low) && isTruthy(input$ci_high) &&
+             (input$N0 < input$ci_low || input$N0 > input$ci_high)
+    tagList(ayuda(sprintf("La estimación de partida es la abundancia ingresada en 1.1: N₀ = %s guanacos. Acá se indica cada cuánto se repite el conteo y con qué precisión.", fmtn(input$N0))),
+            if (fuera) div(class = "aviso", "El intervalo de confianza no contiene a N₀: revisá los límites o la abundancia de 1.1."))
+  })
+
+  # 5.1 CV del conteo: dado, o a partir del intervalo de confianza (lognormal, con su nivel)
+  # σ = (ln U − ln L) / (2 z), con z el cuantil normal del nivel (1,96 para el 95 %); CV = sqrt(exp(σ²) − 1)
   obs_cv_in <- reactive({
     if (identical(input$prec_mode, "cv")) { req(input$cv_pct); return(input$cv_pct / 100) }
     req(input$ci_low, input$ci_high)
     validate(need(input$ci_low > 0 && input$ci_high > input$ci_low,
                   "El límite superior del intervalo debe ser mayor que el inferior (y ambos mayores que 0)."))
-    sl <- (log(input$ci_high) - log(input$ci_low)) / (2 * qnorm(0.975))
+    nivel <- as.numeric(input$ci_level) / 100
+    sl <- (log(input$ci_high) - log(input$ci_low)) / (2 * qnorm(1 - (1 - nivel) / 2))
     sqrt(exp(sl^2) - 1)
   })
-  # 5.3 Parte del cupo de cada clase elegida (se normaliza a 1)
+  # 5.4 Parte del cupo de cada clase elegida (se normaliza a 1)
   sel_in <- reactive({
-    validate(need(length(input$eligible) > 0, "Elegí al menos una clase para remover (5.3)."))
+    validate(need(length(input$eligible) > 0, "Elegí al menos una clase para remover (5.4)."))
     elig <- names(class_labels) %in% input$eligible
     v <- c(calf = input$sel_calf, yearling = input$sel_yearling,
            adult_female = input$sel_af, adult_male = input$sel_am) * elig
-    validate(need(sum(v) > 0, "Las partes del cupo de las clases elegidas suman 0: subí alguna en 5.3."))
+    validate(need(sum(v) > 0, "Las partes del cupo de las clases elegidas suman 0: subí alguna en 5.4."))
     v / sum(v)
   })
-  # 5.4 Qué porcentaje de la población es el cupo de este año
+  # 5.3 Qué porcentaje de la población es el cupo de este año
   output$quota_info <- renderUI({
     p <- tryCatch(params(), error = function(e) NULL); req(p)
     ayuda(sprintf("= %s %% de la población estimada hoy (%s guanacos). Este año se remueve exactamente ese número.",
@@ -1331,6 +1517,38 @@ server <- function(input, output, session) {
                          "el %s %%. Un conteo poco preciso reduce el cupo: mejorar el relevamiento permite remover más con el mismo ",
                          "riesgo de sobreestimar la población. El percentil fija ese riesgo (%s %%)."),
                   eqn(100 * v$cv, 0), eqpc(v$pr, 0), eqpc(pr(0.10), 0), eqpc(pr(0.40), 0), input$eq_pq))
+  })
+
+  # ===================== Resumen del escenario =====================
+  # Valores de los controles que afectan la simulación (no los de Ecuaciones ni los de navegación)
+  entradas_sim <- function() {
+    v <- reactiveValuesToList(input)
+    nm <- setdiff(intersect(names(defaults_inp), names(v)), c("scn_name", "sens_var"))
+    v[nm[!startsWith(nm, "eq_")]]
+  }
+  entradas_corrida <- reactiveVal(NULL)
+  observeEvent(input$run, entradas_corrida(isolate(entradas_sim())), priority = 20)
+  output$resumen <- renderUI({
+    seguro <- function(expr) tryCatch(expr, shiny.silent.error = function(e) "—", error = function(e) "—")
+    fila <- function(et, val) div(class = "res-fila", span(HTML(et)), tags$b(val))
+    area <- input$area_km2
+    estado <- if (is.null(entradas_corrida())) {
+      div(class = "res-estado", "Todavía no simulaste. Cuando completes los pasos, tocá «Simular».")
+    } else if (!identical(entradas_sim()[names(entradas_corrida())], entradas_corrida())) {
+      div(class = "res-estado viejo", "Cambiaste valores después de simular: volvé a simular para actualizar los resultados.")
+    } else {
+      div(class = "res-estado listo", "Resultados al día. ", tags$a(onclick = ir_js("res"), "Ver Resultados ›"))
+    }
+    tagList(
+      fila("Abundancia (N₀)", seguro(fmtn(input$N0))),
+      fila("Superficie", seguro(paste(fmtn(area), "km²"))),
+      fila("Capacidad de carga (K)", seguro(fmtn(K_dens_val() * area))),
+      fila("Pumas (P₀)", seguro(fmtn(input$puma_density * area / 100))),
+      fila("Precisión del conteo (CV)", seguro(paste0(fx(100 * obs_cv_in(), 0), " %"))),
+      fila("Temporada de remoción", seguro(c(autumn = "Otoño", winter = "Invierno", spring = "Primavera", summer = "Verano")[[input$harvest_season]])),
+      fila("Cupo del año 1 (Q₁)", seguro(sprintf("%s (%s %%)", fmtn(input$cupo_n), fx(100 * input$cupo_n / input$N0, 1)))),
+      fila("Horizonte", seguro(sprintf("%d años, %d futuros", input$years, input$n_sims))),
+      estado)
   })
 }
 
