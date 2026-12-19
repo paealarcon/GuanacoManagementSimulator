@@ -200,12 +200,13 @@ ui <- fluidPage(
     #cuerpo > .col-resumen {flex: 0 0 300px; position: sticky; top: 10px;}
     #cuerpo.sin-resumen > .col-resumen {display: none;}
     @media (max-width: 900px) {#cuerpo {flex-direction: column;} #cuerpo > .col-resumen {flex-basis: auto; width: 100%; position: static;}}
-    /* Pasos de entrada en dos columnas de bloques */
-    .paso-entrada.active {display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start;}
-    .paso-entrada.active > :not(.bloque) {grid-column: 1 / -1;}
-    .paso-entrada.una-col.active {grid-template-columns: minmax(0, 640px);}
-    @media (max-width: 1100px) {.paso-entrada.active {grid-template-columns: 1fr;}}
-    .paso-entrada .bloque .shiny-input-container:not(.shiny-input-container-inline) {width: 100%;}
+    /* Pasos de entrada: bloques de ancho completo; dentro, controles en una grilla de celdas iguales */
+    .paso-entrada .bloque {display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 36px; align-items: end;}
+    .paso-entrada .bloque [data-display-if] {display: contents;}
+    .paso-entrada .bloque > *, .paso-entrada .bloque [data-display-if] > * {grid-column: 1 / -1;}
+    .paso-entrada .bloque .shiny-input-container:not(.shiny-input-container-inline):not(:has(input[type=checkbox])) {grid-column: auto; width: 100%;}
+    .paso-entrada .bloque .shiny-plot-output {max-width: 640px;}
+    .paso-entrada .bloque .row, .paso-entrada .bloque .shiny-html-output {max-width: 640px;}
     .navega {display: flex; justify-content: space-between; margin-top: 14px;}
     /* Resumen del escenario */
     .resumen {background: #fff; border: 1px solid #dfe6ee; border-radius: 8px; padding: 12px 14px;}
@@ -349,7 +350,7 @@ ui <- fluidPage(
         ),
 
         # ===================== 3. REPRODUCCIÓN =====================
-        tabPanel("3. Reproducción", value = "repro", class = "paso-entrada una-col",
+        tabPanel("3. Reproducción", value = "repro", class = "paso-entrada",
           br(),
           intro("Cada hembra de tres años o más puede tener un chulengo por año. Cuántos nacen depende de la densidad, que frena la ",
                 "fecundidad, del clima de ese año y de que queden machos suficientes para servir a las hembras.", ver = "Reproducción"),
@@ -406,7 +407,7 @@ ui <- fluidPage(
             div(style = "display:none",
               radioButtons("harvest_season", NULL,
                 c("Otoño" = "autumn", "Invierno" = "winter", "Primavera" = "spring", "Verano" = "summer"), "autumn")),
-            div(style = "text-align:center;", HTML(calendario_svg)),
+            div(HTML(calendario_svg)),
             conditionalPanel("input.harvest_season == 'spring' || input.harvest_season == 'summer'",
               radioButtons("harvest_unit", "¿De qué grupos salen los animales?",
                 c("De cualquier grupo" = "any",
@@ -443,7 +444,7 @@ ui <- fluidPage(
         ),
 
         # ===================== SIMULAR =====================
-        tabPanel("Simular", value = "sim", class = "paso-entrada una-col",
+        tabPanel("Simular", value = "sim", class = "paso-entrada",
           br(),
           ayuda("La simulación recorre muchos futuros posibles, cada uno con sus propias tasas y su propia secuencia de años. ",
                 "Cada futuro se corre dos veces, con y sin remoción, así que la diferencia entre ambos se debe solo a la remoción."),
@@ -453,7 +454,7 @@ ui <- fluidPage(
             numericInput("seed", "Semilla aleatoria", 1)
           ),
           helpText("Para correr la simulación, tocá «Simular» en la columna de la derecha."),
-          actionButton("reset_defaults", "Restablecer los valores por defecto", icon = icon("rotate-left"), width = "100%"),
+          actionButton("reset_defaults", "Restablecer los valores por defecto", icon = icon("rotate-left")),
           navega("remocion", "res")
         )
 ,
