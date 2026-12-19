@@ -11,11 +11,11 @@
 #   3. Interfaz
 #        Entradas: 1. Población, 2. Supervivencia, 3. Reproducción, 4. Clima,
 #                  5. Remoción y SIMULAR
-#        Salidas:  Resultados, Ecuaciones, Comparaciones y Chequeo
+#        Salidas:  Resultados, Ecuaciones, Comparaciones, Sensibilidad y Chequeo
 #   4. Servidor, en el mismo orden:
 #        navegación y valores por defecto; textos y validación de cada pestaña
 #        de entrada; parámetros del modelo; simulación; Resultados;
-#        Comparaciones; Chequeo; Ecuaciones
+#        Comparaciones; Sensibilidad; Chequeo; Ecuaciones
 # =============================================================================
 
 
@@ -559,6 +559,25 @@ ui <- fluidPage(
           plotOutput("scn_traj", height = "360px"),
           plotOutput("scn_risk", height = "300px")
         ),
+        # --- Sensibilidad: resultados precalculados (carpeta sensibilidad/) ---
+        tabPanel("Sensibilidad", value = "sens",
+          br(),
+          helpText("Esta pestaña muestra cuánto cambian los resultados del modelo cuando cada parámetro toma el mínimo o el máximo de ",
+                   "su rango plausible, con el resto en los valores por defecto (cupo del 4 % de la población). Los parámetros arriba ",
+                   "del gráfico son los que más conviene medir bien. Los resultados están precalculados con el script ",
+                   "sensitivityAnalysis/sensibilidad.R; no cambian con lo que ingreses en las pestañas 1 a 5."),
+          radioButtons("sens_var", NULL, inline = TRUE,
+                       choices = c("Riesgo adicional de colapso" = "riesgo_adic", "Población final sin remoción" = "N_fin_sin",
+                                   "Umbral de la trampa del puma" = "umbral")),
+          plotOutput("sens_tornado", height = "560px"),
+          uiOutput("sens_info"),
+          h4("Análisis global: los parámetros variando juntos"),
+          helpText("Correlación parcial de rangos (PRCC) entre cada parámetro y cada resultado, controlando por los demás: ",
+                   "cerca de 1 o −1, el resultado depende fuerte y consistentemente de ese parámetro; cerca de 0, poco."),
+          tableOutput("sens_prcc"),
+          h4("Rangos usados"),
+          tableOutput("sens_rangos")
+        ),
         # --- Chequeo: tablas técnicas ---
         tabPanel("Chequeo", value = "chk",
           br(),
@@ -1082,6 +1101,54 @@ server <- function(input, output, session) {
       write.csv(rbind(a, data.frame(Valor = "— Resultados —", matrix("", 1, ncol(a) - 1, dimnames = list(NULL, names(a)[-1])), check.names = FALSE), bt),
                 file, row.names = FALSE, fileEncoding = "UTF-8")
     })
+
+  # ===================== Sensibilidad =====================
+  sens_leer <- function(f) { f <- file.path("sensibilidad", f); if (file.exists(f)) read.csv(f, stringsAsFactors = FALSE) else NULL }
+  sens_loc <- sens_leer("sens_local.csv"); sens_glo <- sens_leer("sens_global_prcc.csv"); sens_rg <- sens_leer("sens_rangos.csv")
+  sens_unid <- c(riesgo_adic = "puntos", N_fin_sin = "guanacos", umbral = "guanacos")
+  sens_esc  <- c(riesgo_adic = 100, N_fin_sin = 1, umbral = 1)
+  # diferencias con la base en el mínimo y el máximo de cada parámetro, ordenadas por efecto
+  sens_tab <- reactive({
+    req(sens_loc); v <- input$sens_var
+    base <- sens_loc[sens_loc$parametro == "base", v]
+    d <- sens_loc[sens_loc$parametro != "base", ]
+    lo <- d[d$nivel == "min", ]; hi <- d[d$nivel == "max", ]
+    t <- data.frame(etiqueta = lo$etiqueta, lo = (lo[[v]] - base) * sens_esc[[v]],
+                    hi = (hi[[v]][match(lo$parametro, hi$parametro)] - base) * sens_esc[[v]])
+    t$ef <- pmax(abs(t$lo), abs(t$hi), na.rm = TRUE)
+    list(t = t[order(t$ef), ], base = base * sens_esc[[v]], v = v)
+  })
+  output$sens_tornado <- renderPlot({
+    s <- sens_tab(); t <- tail(s$t, 15); n <- nrow(t)
+    par(mar = c(4.5, 22, 3.5, 1), cex = 1.05)
+    plot(NA, xlim = range(c(t$lo, t$hi, 0), na.rm = TRUE), ylim = c(0.5, n + 0.5), yaxt = "n", bty = "n",
+         xlab = paste0("Cambio respecto de los valores por defecto (", sens_unid[[s$v]], ")"), ylab = "")
+    abline(v = 0, col = cG)
+    rect(pmin(0, t$lo), 1:n + 0.02, pmax(0, t$lo), 1:n + 0.38, col = "#85B7EB", border = NA)   # mínimo arriba
+    rect(pmin(0, t$hi), 1:n - 0.38, pmax(0, t$hi), 1:n - 0.02, col = "#D85A30", border = NA)   # máximo abajo
+    axis(2, at = 1:n, labels = t$etiqueta, las = 1, tick = FALSE, cex.axis = 1)
+    legend("top", c("parámetro en su mínimo", "parámetro en su máximo"), fill = c("#85B7EB", "#D85A30"), border = NA, bty = "n",
+           horiz = TRUE, inset = c(0, -0.06), xpd = TRUE)
+  })
+  output$sens_info <- renderUI({
+    if (is.null(sens_loc)) return(helpText("Todavía no hay resultados: corré sensitivityAnalysis/sensibilidad.R y copiá los CSV a la carpeta sensibilidad/."))
+    s <- sens_tab(); top <- rev(tail(s$t$etiqueta, 3))
+    ayuda(sprintf("Con los valores por defecto, el resultado es %s %s. Los tres parámetros que más lo mueven: %s.%s",
+                  if (s$v == "riesgo_adic") formatC(s$base, format = "f", digits = 1, decimal.mark = ",") else fmtn(s$base), sens_unid[[s$v]], paste(top, collapse = "; "),
+                  if (s$v == "riesgo_adic") " Cambios de menos de 4,5 puntos no se distinguen del azar de la simulación." else ""))
+  })
+  output$sens_prcc <- renderTable({
+    req(sens_glo)
+    g <- sens_glo[order(-abs(sens_glo$PRCC_riesgo_adic)), ]
+    setNames(g[, c("etiqueta", "PRCC_riesgo_adic", "PRCC_N_fin_sin", "PRCC_umbral")],
+             c("Parámetro", "Riesgo adicional", "Población final", "Umbral de la trampa"))
+  }, digits = 2)
+  output$sens_rangos <- renderTable({
+    req(sens_rg)
+    num <- function(x) format(x, big.mark = ".", decimal.mark = ",", drop0trailing = TRUE, trim = TRUE)
+    r <- sens_rg; r$min <- sapply(r$min, num); r$max <- sapply(r$max, num)
+    setNames(r[, c("grupo", "etiqueta", "min", "max", "fuente")], c("Grupo", "Parámetro", "Mínimo", "Máximo", "Fuente del rango"))
+  })
 
   # ===================== Chequeo =====================
   output$implied <- renderTable(implied_rates(params()), digits = 3)

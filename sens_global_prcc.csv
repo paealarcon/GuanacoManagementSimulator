@@ -1,0 +1,9 @@
+"parametro","etiqueta","PRCC_riesgo_adic","PRCC_N_fin_sin","PRCC_umbral"
+"K_density","Capacidad de carga (guanacos/km²)",0.03,0.89,-0.08
+"pumas","Pumas en el área (P0)",0.54,-0.51,0.57
+"env_scale","Variación entre años (× CV)",0.2,-0.85,0.06
+"puma_kill_at_half","Caza por puma con la mitad de guanacos",0.76,-0.3,0.82
+"fec","Chulengos por hembra por año (f)",-0.37,0.19,-0.42
+"diet_guanaco","Guanaco en la dieta del puma (1 − α)",-0.59,0.36,-0.55
+"s_adult_bg","Supervivencia de fondo de adultos (1 − xF)",-0.06,0.33,-0.02
+"poach","Caza furtiva",0.28,-0.18,0.11

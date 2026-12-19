@@ -1455,10 +1455,19 @@
   },
   "files": {
     "app.R": {
-      "checksum": "59d1c5e99986633f501ef97a5602f1cb"
+      "checksum": "3610e5df853041f49f5f0f0c6c1455da"
     },
     "guanaco_model.R": {
       "checksum": "1187273a1205b0ab2434a4074d7c398d"
+    },
+    "sensibilidad/sens_global_prcc.csv": {
+      "checksum": "4e6e13cb3087812f8c97a8ac90204304"
+    },
+    "sensibilidad/sens_local.csv": {
+      "checksum": "4c3da806ed214d55d0fdda466c89c788"
+    },
+    "sensibilidad/sens_rangos.csv": {
+      "checksum": "e6b17e7b9139eec9454f1e7c52fdcc43"
     },
     "www/guanacos.jpg": {
       "checksum": "3739a4bfe0113142c0d37ec8ee9d023d"
