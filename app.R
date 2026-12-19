@@ -50,10 +50,9 @@ intro <- function(..., ver = NULL) helpText(paste0(...),
   if (!is.null(ver)) div(class = "ver", paste0("Ver Ecuaciones › ", ver, ".")))
 # Cita de un valor publicado
 cita <- function(...) div(class = "cita", paste0(...))
-# Referencia completa en la pestaña Referencias: cita, dónde se usa y enlace opcional
-ref_item <- function(texto, uso, url = NULL) div(class = "ref-item", HTML(texto),
-  if (!is.null(url)) tagList(" ", a(href = url, target = "_blank", url)),
-  span(class = "ref-uso", paste("Se usa en:", uso)))
+# Referencia completa en la pestaña Referencias, con enlace opcional
+ref_item <- function(texto, url = NULL) div(class = "ref-item", HTML(texto),
+  if (!is.null(url)) tagList(" ", a(href = url, target = "_blank", url)))
 # Opciones finas, plegadas
 mas <- function(titulo, ...) tags$details(class = "mas", tags$summary(titulo), div(class = "mas-cuerpo", ...))
 # Páginas de la barra de pasos y del menú Más
@@ -140,7 +139,6 @@ ui <- fluidPage(
     .hw-bio {font-size: 14.5px; margin: 0;}
     .ref-item {font-size: 13.5px; margin: 0 0 10px 0; padding-left: 1.8em; text-indent: -1.8em; max-width: 980px;}
     .ref-item a {word-break: break-all;}
-    .ref-uso {display: block; text-indent: 0; font-size: 12px; color: #6b7b8c; margin-top: 1px;}
     .cita {display: block; font-size: 12.5px; font-style: italic; color: #6b7b8c; margin: 2px 0 6px 0;}
     .eq-title {color: #1f4e79; font-weight: 700; margin: 16px 0 10px 0;}
     /* Ecuaciones: cada sección en su caja, con banda de color */
@@ -213,6 +211,8 @@ ui <- fluidPage(
     .resumen h4 {margin: 0 0 8px 0; color: #1f4e79; font-size: 16px;}
     .res-fila {display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #e6ecf2; font-size: 13px;}
     .res-fila b {text-align: right;}
+    .res-grupo {margin: 10px 0 2px 0; font-size: 11.5px; font-weight: 700; color: #5b7690; text-transform: uppercase; letter-spacing: 0.04em;}
+    .resumen .res-grupo:first-of-type {margin-top: 0;}
     .res-estado {margin: 10px 0; padding: 9px 10px; border-radius: 6px; font-size: 12.5px; background: #f4f8fb; border: 1px dashed #b9c8d8; color: #4d6074;}
     .res-estado.viejo {background: #fff6e0; border-color: #e3c766; color: #6b5410;}
     .res-estado.listo {background: #eef7f0; border-color: #9fcdaa; color: #2c6e3c;}
@@ -245,9 +245,8 @@ ui <- fluidPage(
     div(class = "dropdown",
       tags$a(class = "paso-btn dropdown-toggle", `data-toggle` = "dropdown", href = "#", icon("bars"), "Más"),
       tags$ul(class = "dropdown-menu",
-        tags$li(class = "dropdown-header", "Analizar"), menu_item("cmp", "Comparaciones"), menu_item("sens", "Sensibilidad"),
-        tags$li(class = "dropdown-header", "Entender el modelo"), menu_item("hw", "Ecuaciones"), menu_item("refs", "Referencias"),
-        tags$li(class = "dropdown-header", "Técnico"), menu_item("chk", "Chequeo")))),
+        menu_item("hw", "Ecuaciones"), menu_item("cmp", "Comparaciones"), menu_item("sens", "Sensibilidad"),
+        menu_item("chk", "Chequeo"), menu_item("refs", "Referencias")))),
   div(id = "cuerpo",
     div(class = "col-main",
       tabsetPanel(id = "pagina", type = "hidden", selected = "pob",
@@ -676,94 +675,54 @@ ui <- fluidPage(
         tabPanel("Referencias", value = "refs",
           br(),
           helpText("Literatura que sustenta la estructura del modelo (teoría y métodos) y los valores de sus parámetros (datos ",
-                   "empíricos). Debajo de cada referencia se indica dónde se usa en la aplicación."),
-          h4("Guanaco: demografía, comportamiento y manejo"),
-          ref_item("Franklin, W. L. y Fritz, M. A. 1991. Sustained harvesting of the Patagonia guanaco: is it possible or too late? Pp. 317–336 en J. G. Robinson y K. H. Redford (eds.), <i>Neotropical wildlife use and conservation</i>. University of Chicago Press, Chicago.",
-                   "marco general del uso sostenido de guanacos (5. Remoción)."),
-          ref_item("Fritz, M. A. 1985. <i>Population dynamics and preliminary estimates of the harvestability of the Patagonian guanaco</i>. Tesis de maestría, Iowa State University, Ames.",
-                   "Ecuaciones › Reproducción (hembras por grupo familiar, H)."),
-          ref_item("Marino, A. y Baldi, R. 2014. Ecological correlates of group-size variation in a resource-defense ungulate, the sedentary guanaco. <i>PLoS ONE</i> 9: e89060.",
-                   "Ecuaciones › Reproducción (hembras por grupo familiar, H).", "https://doi.org/10.1371/journal.pone.0089060"),
-          ref_item("Marino, A., Pascual, M. y Baldi, R. 2014. Ecological drivers of guanaco recruitment: variable carrying capacity and density dependence. <i>Oecologia</i> 175: 1189–1200.",
-                   "4. Clima y Ecuaciones › Densodependencia (la capacidad de carga varía con el clima).", "https://doi.org/10.1007/s00442-014-2965-z"),
-          ref_item("Rey, A., Novaro, A. J. y Guichón, M. L. 2012. Guanaco (<i>Lama guanicoe</i>) mortality by entanglement in wire fences. <i>Journal for Nature Conservation</i> 20: 280–283.",
-                   "2.2 Alambrados y Ecuaciones › Supervivencia.", "http://hdl.handle.net/11336/76527"),
-          ref_item("Zubillaga, M., Skewes, O., Soto, N., Rabinovich, J. E. y Colchero, F. 2014. Bayesian inference on the effect of density dependence and weather on a guanaco population from Chile. <i>PLoS ONE</i> 9: e115307.",
-                   "Ecuaciones › Densodependencia (regulación por densidad).", "https://doi.org/10.1371/journal.pone.0115307"),
-          ref_item("Zubillaga, M., Skewes, O., Soto, N. y Rabinovich, J. E. 2018. How density-dependence and climate affect guanaco population dynamics. <i>Ecological Modelling</i> 385: 189–196.",
-                   "2. Supervivencia, 3. Reproducción, 4. Clima y Ecuaciones › Supervivencia, Reproducción y Densodependencia (tasas, variación entre años y K).", "https://doi.org/10.1016/j.ecolmodel.2018.07.010"),
-          h4("Puma"),
-          ref_item("Elbroch, L. M. y Wittmer, H. U. 2012. Puma spatial ecology in open habitats with aggregate prey. <i>Mammalian Biology</i> 77: 377–384.",
-                   "2.5 Depredación por pumas y Ecuaciones › Pumas (densidad).", "https://doi.org/10.1016/j.mambio.2012.02.010"),
-          ref_item("Serota, M. W., Connor, T., Xu, W., Alarcón, P. A. E., Donadio, E. y Middleton, A. D. 2025. A marine subsidy reshapes the ecology of a large terrestrial carnivore. <i>Proceedings of the Royal Society B</i> 292: 20252172.",
-                   "2.5 Depredación por pumas y Ecuaciones › Pumas (densidad en Monte León).", "https://doi.org/10.1098/rspb.2025.2172"),
-          ref_item("Zanón Martínez, J. I., Travaini, A., Zapata, S., Procopio, D. y Santillán, M. Á. 2012. The ecological role of native and introduced species in the diet of the puma <i>Puma concolor</i> in southern Patagonia. <i>Oryx</i> 46: 106–111.",
-                   "2.5 Depredación por pumas y Ecuaciones › Pumas (dieta, α).", "http://hdl.handle.net/11336/81623"),
-          h4("Forraje y capacidad de carga"),
-          ref_item("Covacevich, N. 2001. <i>Guía de manejo de coironales: bases para el planeamiento de la estancia</i>. INIA Kampenaike, Punta Arenas. No consultada directamente: el rango de producción se toma de las citas en trabajos posteriores del INIA.",
-                   "1. La población (balance forrajero) y Ecuaciones › Densodependencia."),
-          ref_item("Fernández-A., R. J., Sala, O. E. y Golluscio, R. A. 1991. Woody and herbaceous aboveground production of a Patagonian steppe. <i>Journal of Range Management</i> 44: 434–437.",
-                   "1. La población (balance forrajero) y Ecuaciones › Densodependencia."),
-          ref_item("Fraser, M. D. y Baker, D. H. 1998. A comparison of voluntary intake and in vivo digestion in guanacos (<i>Lama guanicoe</i>) and sheep given fresh grass. <i>Animal Science</i> 67: 567–572.",
-                   "1. La población (balance forrajero) y Ecuaciones › Densodependencia."),
-          ref_item("Irisarri, J. G. N., Oesterheld, M., Paruelo, J. M. y Texeira, M. A. 2012. Patterns and controls of above-ground net primary production in meadows of Patagonia. A remote sensing approach. <i>Journal of Vegetation Science</i> 23: 114–126.",
-                   "1. La población (balance forrajero) y Ecuaciones › Densodependencia."),
-          ref_item("Jobbágy, E. G. y Sala, O. E. 2000. Controls of grass and shrub aboveground production in the Patagonian steppe. <i>Ecological Applications</i> 10: 541–549.",
-                   "1. La población (balance forrajero) y Ecuaciones › Densodependencia."),
-          ref_item("Vargas, P. y Andrade, M. 2015. <i>Informe del chequeo de pastizales del campo experimental Potrok Aike año 2015 y análisis comparativo del período 2010–2015</i>. INTA EEA Santa Cruz.",
-                   "1. La población (consumo por oveja) y Ecuaciones › Densodependencia."),
+                   "empíricos)."),
           h4("Teoría: dinámica de poblaciones estructuradas"),
-          ref_item("Caswell, H. 2001. <i>Matrix population models: construction, analysis, and interpretation</i>. 2.ª ed. Sinauer, Sunderland.",
-                   "estructura por edad y sexo, censo de otoño y orden de los eventos del año."),
-          ref_item("Caswell, H. y Weeks, D. E. 1986. Two-sex models: chaos, extinction, and other dynamic consequences of sex. <i>American Naturalist</i> 128: 707–735.",
-                   "Ecuaciones › Reproducción (fracción de hembras servidas, ρ)."),
-          ref_item("Eberhardt, L. L. 2002. A paradigm for population analysis of long-lived vertebrates. <i>Ecology</i> 83: 2841–2854.",
-                   "Ecuaciones › Densodependencia (la densidad actúa sobre S<sub>0</sub> y f)."),
-          ref_item("Fowler, C. W. 1981. Density dependence as related to life history strategy. <i>Ecology</i> 62: 602–610.",
-                   "Ecuaciones › Densodependencia (freno no lineal, θ)."),
-          ref_item("Gaillard, J.-M., Festa-Bianchet, M. y Yoccoz, N. G. 1998. Population dynamics of large herbivores: variable recruitment with constant adult survival. <i>Trends in Ecology &amp; Evolution</i> 13: 58–63.",
-                   "Ecuaciones › Densodependencia y 4. Clima (el reclutamiento varía más que la supervivencia adulta)."),
-          ref_item("Gaillard, J.-M., Festa-Bianchet, M., Yoccoz, N. G., Loison, A. y Toïgo, C. 2000. Temporal variation in fitness components and population dynamics of large herbivores. <i>Annual Review of Ecology and Systematics</i> 31: 367–393.",
-                   "4. Clima (variación entre años de las tasas por clase de edad)."),
-          ref_item("Heisey, D. M. y Patterson, B. R. 2006. A review of methods to estimate cause-specific mortality in presence of competing risks. <i>Journal of Wildlife Management</i> 70: 1544–1555.",
-                   "Ecuaciones › Supervivencia (presiones de mortalidad h que se suman)."),
-          ref_item("Lande, R., Engen, S. y Sæther, B.-E. 2003. <i>Stochastic population dynamics in ecology and conservation</i>. Oxford University Press, Oxford.",
-                   "estocasticidad demográfica y ambiental (Ecuaciones › Reproducción; 4. Clima)."),
-          ref_item("Lindström, J. y Kokko, H. 1998. Sexual reproduction and population dynamics: the role of polygyny and demographic sex differences. <i>Proceedings of the Royal Society B</i> 265: 483–488.",
-                   "Ecuaciones › Reproducción (sistema polígino, H y ρ)."),
-          ref_item("Loison, A., Festa-Bianchet, M., Gaillard, J.-M., Jorgenson, J. T. y Jullien, J.-M. 1999. Age-specific survival in five populations of ungulates: evidence of senescence. <i>Ecology</i> 80: 2539–2554.",
-                   "Ecuaciones › Supervivencia (senescencia desde los 13 años)."),
-          ref_item("Maynard Smith, J. y Slatkin, M. 1973. The stability of predator-prey systems. <i>Ecology</i> 54: 384–391.",
-                   "Ecuaciones › Densodependencia (forma del freno, ψ(N))."),
-          ref_item("Morris, W. F. y Doak, D. F. 2002. <i>Quantitative conservation biology: theory and practice of population viability analysis</i>. Sinauer, Sunderland.",
-                   "Resultados (riesgo de colapso estimado con futuros simulados)."),
+          ref_item("Caswell, H. 2001. <i>Matrix population models: construction, analysis, and interpretation</i>. 2.ª ed. Sinauer, Sunderland."),
+          ref_item("Caswell, H. y Weeks, D. E. 1986. Two-sex models: chaos, extinction, and other dynamic consequences of sex. <i>American Naturalist</i> 128: 707–735."),
+          ref_item("Eberhardt, L. L. 2002. A paradigm for population analysis of long-lived vertebrates. <i>Ecology</i> 83: 2841–2854."),
+          ref_item("Fowler, C. W. 1981. Density dependence as related to life history strategy. <i>Ecology</i> 62: 602–610."),
+          ref_item("Gaillard, J.-M., Festa-Bianchet, M. y Yoccoz, N. G. 1998. Population dynamics of large herbivores: variable recruitment with constant adult survival. <i>Trends in Ecology &amp; Evolution</i> 13: 58–63."),
+          ref_item("Gaillard, J.-M., Festa-Bianchet, M., Yoccoz, N. G., Loison, A. y Toïgo, C. 2000. Temporal variation in fitness components and population dynamics of large herbivores. <i>Annual Review of Ecology and Systematics</i> 31: 367–393."),
+          ref_item("Heisey, D. M. y Patterson, B. R. 2006. A review of methods to estimate cause-specific mortality in presence of competing risks. <i>Journal of Wildlife Management</i> 70: 1544–1555."),
+          ref_item("Lande, R., Engen, S. y Sæther, B.-E. 2003. <i>Stochastic population dynamics in ecology and conservation</i>. Oxford University Press, Oxford."),
+          ref_item("Lindström, J. y Kokko, H. 1998. Sexual reproduction and population dynamics: the role of polygyny and demographic sex differences. <i>Proceedings of the Royal Society B</i> 265: 483–488."),
+          ref_item("Loison, A., Festa-Bianchet, M., Gaillard, J.-M., Jorgenson, J. T. y Jullien, J.-M. 1999. Age-specific survival in five populations of ungulates: evidence of senescence. <i>Ecology</i> 80: 2539–2554."),
+          ref_item("Maynard Smith, J. y Slatkin, M. 1973. The stability of predator-prey systems. <i>Ecology</i> 54: 384–391."),
+          ref_item("Morris, W. F. y Doak, D. F. 2002. <i>Quantitative conservation biology: theory and practice of population viability analysis</i>. Sinauer, Sunderland."),
           h4("Teoría: depredación"),
-          ref_item("Holling, C. S. 1959. Some characteristics of simple types of predation and parasitism. <i>Canadian Entomologist</i> 91: 385–398.",
-                   "Ecuaciones › Pumas (respuesta funcional de tipo II, g(N))."),
-          ref_item("Leslie, P. H. 1948. Some further notes on the use of matrices in population mathematics. <i>Biometrika</i> 35: 213–245.",
-                   "Ecuaciones › Pumas (pumas que sostienen las presas, P*)."),
-          ref_item("Messier, F. 1994. Ungulate population models with predation: a case study with the North American moose. <i>Ecology</i> 75: 478–488.",
-                   "Resultados y Sensibilidad (umbral de la trampa del puma)."),
-          ref_item("Ricker, W. E. 1954. Stock and recruitment. <i>Journal of the Fisheries Research Board of Canada</i> 11: 559–623.",
-                   "Ecuaciones › Pumas (ajuste del número de pumas, r)."),
-          ref_item("Sinclair, A. R. E., Pech, R. P., Dickman, C. R., Hik, D., Mahon, P. y Newsome, A. E. 1998. Predicting effects of predation on conservation of endangered prey. <i>Conservation Biology</i> 12: 564–575.",
-                   "Resultados y Sensibilidad (umbral de la trampa del puma).", "https://doi.org/10.1111/j.1523-1739.1998.97030.x"),
+          ref_item("Holling, C. S. 1959. Some characteristics of simple types of predation and parasitism. <i>Canadian Entomologist</i> 91: 385–398."),
+          ref_item("Leslie, P. H. 1948. Some further notes on the use of matrices in population mathematics. <i>Biometrika</i> 35: 213–245."),
+          ref_item("Messier, F. 1994. Ungulate population models with predation: a case study with the North American moose. <i>Ecology</i> 75: 478–488."),
+          ref_item("Ricker, W. E. 1954. Stock and recruitment. <i>Journal of the Fisheries Research Board of Canada</i> 11: 559–623."),
+          ref_item("Sinclair, A. R. E., Pech, R. P., Dickman, C. R., Hik, D., Mahon, P. y Newsome, A. E. 1998. Predicting effects of predation on conservation of endangered prey. <i>Conservation Biology</i> 12: 564–575.", "https://doi.org/10.1111/j.1523-1739.1998.97030.x"),
           h4("Métodos: conteos, manejo bajo incertidumbre y sensibilidad"),
-          ref_item("Buckland, S. T., Anderson, D. R., Burnham, K. P., Laake, J. L., Borchers, D. L. y Thomas, L. 2001. <i>Introduction to distance sampling: estimating abundance of biological populations</i>. Oxford University Press, Oxford.",
-                   "5.1 Estimación de la abundancia y Ecuaciones › Conteo (error log-normal, CV e intervalo de confianza)."),
-          ref_item("Ludwig, D., Hilborn, R. y Walters, C. 1993. Uncertainty, resource exploitation, and conservation: lessons from history. <i>Science</i> 260: 17, 36.",
-                   "Ecuaciones › Conteo (estimación prudente)."),
-          ref_item("Marino, S., Hogue, I. B., Ray, C. J. y Kirschner, D. E. 2008. A methodology for performing global uncertainty and sensitivity analysis in systems biology. <i>Journal of Theoretical Biology</i> 254: 178–196.",
-                   "Sensibilidad (correlación parcial de rangos, PRCC)."),
-          ref_item("McKay, M. D., Beckman, R. J. y Conover, W. J. 1979. A comparison of three methods for selecting values of input variables in the analysis of output from a computer code. <i>Technometrics</i> 21: 239–245.",
-                   "Sensibilidad (muestreo por hipercubo latino)."),
-          ref_item("Milner-Gulland, E. J. y Akçakaya, H. R. 2001. Sustainability indices for exploited populations. <i>Trends in Ecology &amp; Evolution</i> 16: 686–692.",
-                   "5. Remoción y Resultados (evaluar el cupo con incertidumbre)."),
+          ref_item("Buckland, S. T., Anderson, D. R., Burnham, K. P., Laake, J. L., Borchers, D. L. y Thomas, L. 2001. <i>Introduction to distance sampling: estimating abundance of biological populations</i>. Oxford University Press, Oxford."),
+          ref_item("Ludwig, D., Hilborn, R. y Walters, C. 1993. Uncertainty, resource exploitation, and conservation: lessons from history. <i>Science</i> 260: 17, 36."),
+          ref_item("Marino, S., Hogue, I. B., Ray, C. J. y Kirschner, D. E. 2008. A methodology for performing global uncertainty and sensitivity analysis in systems biology. <i>Journal of Theoretical Biology</i> 254: 178–196."),
+          ref_item("McKay, M. D., Beckman, R. J. y Conover, W. J. 1979. A comparison of three methods for selecting values of input variables in the analysis of output from a computer code. <i>Technometrics</i> 21: 239–245."),
+          ref_item("Milner-Gulland, E. J. y Akçakaya, H. R. 2001. Sustainability indices for exploited populations. <i>Trends in Ecology &amp; Evolution</i> 16: 686–692."),
+          h4("Guanaco: demografía, comportamiento y manejo"),
+          ref_item("Franklin, W. L. y Fritz, M. A. 1991. Sustained harvesting of the Patagonia guanaco: is it possible or too late? Pp. 317–336 en J. G. Robinson y K. H. Redford (eds.), <i>Neotropical wildlife use and conservation</i>. University of Chicago Press, Chicago."),
+          ref_item("Fritz, M. A. 1985. <i>Population dynamics and preliminary estimates of the harvestability of the Patagonian guanaco</i>. Tesis de maestría, Iowa State University, Ames."),
+          ref_item("Marino, A. y Baldi, R. 2014. Ecological correlates of group-size variation in a resource-defense ungulate, the sedentary guanaco. <i>PLoS ONE</i> 9: e89060.", "https://doi.org/10.1371/journal.pone.0089060"),
+          ref_item("Marino, A., Pascual, M. y Baldi, R. 2014. Ecological drivers of guanaco recruitment: variable carrying capacity and density dependence. <i>Oecologia</i> 175: 1189–1200.", "https://doi.org/10.1007/s00442-014-2965-z"),
+          ref_item("Rey, A., Novaro, A. J. y Guichón, M. L. 2012. Guanaco (<i>Lama guanicoe</i>) mortality by entanglement in wire fences. <i>Journal for Nature Conservation</i> 20: 280–283.", "http://hdl.handle.net/11336/76527"),
+          ref_item("Zubillaga, M., Skewes, O., Soto, N., Rabinovich, J. E. y Colchero, F. 2014. Bayesian inference on the effect of density dependence and weather on a guanaco population from Chile. <i>PLoS ONE</i> 9: e115307.", "https://doi.org/10.1371/journal.pone.0115307"),
+          ref_item("Zubillaga, M., Skewes, O., Soto, N. y Rabinovich, J. E. 2018. How density-dependence and climate affect guanaco population dynamics. <i>Ecological Modelling</i> 385: 189–196.", "https://doi.org/10.1016/j.ecolmodel.2018.07.010"),
+          h4("Forraje y capacidad de carga"),
+          ref_item("Covacevich, N. 2001. <i>Guía de manejo de coironales: bases para el planeamiento de la estancia</i>. INIA Kampenaike, Punta Arenas. No consultada directamente: el rango de producción se toma de las citas en trabajos posteriores del INIA."),
+          ref_item("Fernández-A., R. J., Sala, O. E. y Golluscio, R. A. 1991. Woody and herbaceous aboveground production of a Patagonian steppe. <i>Journal of Range Management</i> 44: 434–437."),
+          ref_item("Fraser, M. D. y Baker, D. H. 1998. A comparison of voluntary intake and in vivo digestion in guanacos (<i>Lama guanicoe</i>) and sheep given fresh grass. <i>Animal Science</i> 67: 567–572."),
+          ref_item("Irisarri, J. G. N., Oesterheld, M., Paruelo, J. M. y Texeira, M. A. 2012. Patterns and controls of above-ground net primary production in meadows of Patagonia. A remote sensing approach. <i>Journal of Vegetation Science</i> 23: 114–126."),
+          ref_item("Jobbágy, E. G. y Sala, O. E. 2000. Controls of grass and shrub aboveground production in the Patagonian steppe. <i>Ecological Applications</i> 10: 541–549."),
+          ref_item("Vargas, P. y Andrade, M. 2015. <i>Informe del chequeo de pastizales del campo experimental Potrok Aike año 2015 y análisis comparativo del período 2010–2015</i>. INTA EEA Santa Cruz."),
+          h4("Puma"),
+          ref_item("Elbroch, L. M. y Wittmer, H. U. 2012. Puma spatial ecology in open habitats with aggregate prey. <i>Mammalian Biology</i> 77: 377–384.", "https://doi.org/10.1016/j.mambio.2012.02.010"),
+          ref_item("Serota, M. W., Connor, T., Xu, W., Alarcón, P. A. E., Donadio, E. y Middleton, A. D. 2025. A marine subsidy reshapes the ecology of a large terrestrial carnivore. <i>Proceedings of the Royal Society B</i> 292: 20252172.", "https://doi.org/10.1098/rspb.2025.2172"),
+          ref_item("Zanón Martínez, J. I., Travaini, A., Zapata, S., Procopio, D. y Santillán, M. Á. 2012. The ecological role of native and introduced species in the diet of the puma <i>Puma concolor</i> in southern Patagonia. <i>Oryx</i> 46: 106–111.", "http://hdl.handle.net/11336/81623"),
           h4("Software"),
-          ref_item("Chang, W., Cheng, J., Allaire, J. J., Sievert, C., Schloerke, B., Xie, Y., Allen, J., McPherson, J., Dipert, A. y Borges, B. 2023. <i>shiny: web application framework for R</i>. Paquete de R, versión 1.8.0.",
-                   "toda la aplicación.", "https://CRAN.R-project.org/package=shiny"),
-          ref_item("R Core Team. 2024. <i>R: a language and environment for statistical computing</i>. R Foundation for Statistical Computing, Viena.",
-                   "modelo, simulaciones y análisis de sensibilidad.", "https://www.R-project.org/")
+          ref_item("Chang, W., Cheng, J., Allaire, J. J., Sievert, C., Schloerke, B., Xie, Y., Allen, J., McPherson, J., Dipert, A. y Borges, B. 2023. <i>shiny: web application framework for R</i>. Paquete de R, versión 1.8.0.", "https://CRAN.R-project.org/package=shiny"),
+          ref_item("R Core Team. 2024. <i>R: a language and environment for statistical computing</i>. R Foundation for Statistical Computing, Viena.", "https://www.R-project.org/")
         )
       )
     ),
@@ -1540,15 +1499,29 @@ server <- function(input, output, session) {
     } else {
       div(class = "res-estado listo", "Resultados al día. ", tags$a(onclick = ir_js("res"), "Ver Resultados ›"))
     }
+    clases <- seguro({
+      sel <- c(calf = input$sel_calf, yearling = input$sel_yearling, adult_female = input$sel_af, adult_male = input$sel_am)
+      el <- intersect(names(sel), input$eligible)
+      if (length(el) == 0) "ninguna" else paste(sprintf("%s %s %%", tolower(class_labels[el]), sel[el]), collapse = ", ")
+    })
     tagList(
-      fila("Abundancia (N₀)", seguro(fmtn(input$N0))),
-      fila("Superficie", seguro(paste(fmtn(area), "km²"))),
-      fila("Capacidad de carga (K)", seguro(fmtn(K_dens_val() * area))),
-      fila("Pumas (P₀)", seguro(fmtn(input$puma_density * area / 100))),
-      fila("Precisión del conteo (CV)", seguro(paste0(fx(100 * obs_cv_in(), 0), " %"))),
-      fila("Temporada de remoción", seguro(c(autumn = "Otoño", winter = "Invierno", spring = "Primavera", summer = "Verano")[[input$harvest_season]])),
+      div(class = "res-grupo", "Población hoy"),
+      fila("Abundancia (N₀)", seguro(sprintf("%s (%s por km²)", fmtn(input$N0), fx(input$N0 / area, 1)))),
+      fila("Respecto de la capacidad de carga", seguro(sprintf("%s %% de K", fx(100 * input$N0 / (K_dens_val() * area), 0)))),
+      div(class = "res-grupo", "Lo que más pesa en el riesgo"),
+      fila("Pumas (P₀)", seguro(sprintf("%s (%s por 100 km²)", fx(input$puma_density * area / 100, 1), fx(input$puma_density, 2)))),
+      fila("Guanacos que caza un puma por año", seguro(fx(input$kills_per_puma_mean * input$prop_guanaco_mean, 1))),
+      fila("Guanaco en la dieta del puma (1 − α)", seguro(paste0(input$diet_guanaco_pct, " %"))),
+      fila("Chulengos por hembra (f)", seguro(fx(input$fec_mean, 2))),
+      fila("Caza furtiva", seguro(paste0(fx(input$poach_pct, 1), " % por año"))),
+      fila("Variabilidad ambiental", seguro(fx(input$env_scale, 1))),
+      div(class = "res-grupo", "Regla de manejo"),
       fila("Cupo del año 1 (Q₁)", seguro(sprintf("%s (%s %%)", fmtn(input$cupo_n), fx(100 * input$cupo_n / input$N0, 1)))),
-      fila("Horizonte", seguro(sprintf("%d años, %d futuros", input$years, input$n_sims))),
+      fila("Clases removidas", clases),
+      fila("Temporada", seguro(c(autumn = "Otoño", winter = "Invierno", spring = "Primavera", summer = "Verano")[[input$harvest_season]])),
+      fila("Conteo", seguro(sprintf("%s, CV %s %%", c("1" = "todos los años", "2" = "cada 2 años", "5" = "cada 5 años")[[as.character(input$monitor_interval)]],
+                                    fx(100 * obs_cv_in(), 0)))),
+      fila("Horizonte", seguro(sprintf("%d años", input$years))),
       estado)
   })
 }
